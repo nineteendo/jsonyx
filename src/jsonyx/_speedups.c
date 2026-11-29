@@ -1413,7 +1413,7 @@ encoder_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
  * Its size is always an odd number.
  */
 static PyObject *
-create_indent_cache(PyEncoderObject *s)
+create_indent_cache()
 {
     PyObject *newline_indent = PyUnicode_FromOrdinal('\n');
     if (newline_indent == NULL) {
@@ -1435,6 +1435,10 @@ static int
 update_indent_cache(PyEncoderObject *s,
                     Py_ssize_t indent_level, PyObject *indent_cache)
 {
+    if (indent_level * 2 < PyList_GET_SIZE(indent_cache)) {
+        return 0;
+    }
+
     PyObject *newline_indent = NULL;
     PyObject *separator_indent = NULL;
 
@@ -1464,28 +1468,6 @@ bail:
     return -1;
 }
 
-static PyObject *
-get_item_separator(PyEncoderObject *s,
-                   Py_ssize_t indent_level, PyObject *indent_cache)
-{
-    Py_ASSERT(indent_level > 0);
-    if (indent_level * 2 > PyList_GET_SIZE(indent_cache)) {
-        if (update_indent_cache(s, indent_level, indent_cache) < 0) {
-            return NULL;
-        }
-    }
-    Py_ASSERT(indent_level * 2 < PyList_GET_SIZE(indent_cache));
-    return PyList_GET_ITEM(indent_cache, indent_level * 2 - 1);
-}
-
-static int
-write_newline_indent(_PyUnicodeWriter *writer,
-                     Py_ssize_t indent_level, PyObject *indent_cache)
-{
-    PyObject *newline_indent = PyList_GET_ITEM(indent_cache, indent_level * 2);
-    return _PyUnicodeWriter_WriteStr(writer, newline_indent);
-}
-
 
 static PyObject *
 encoder_call(PyObject *op, PyObject *args, PyObject *kwds)
@@ -1506,7 +1488,7 @@ encoder_call(PyObject *op, PyObject *args, PyObject *kwds)
     PyObject *indent_cache = NULL;
     PyObject *markers = NULL;
     if (self->indent != Py_None) {
-        indent_cache = create_indent_cache(self);
+        indent_cache = create_indent_cache();
         if (indent_cache == NULL) {
             goto bail;
         }
@@ -1976,7 +1958,7 @@ encoder_encode_key_value(PyEncoderObject *s, PyObject *markers, _PyUnicodeWriter
     if (*first) {
         *first = false;
         if (indented &&
-            write_newline_indent(writer, indent_level, indent_cache) < 0)
+            _PyUnicodeWriter_WriteStr(writer, PyList_GET_ITEM(indent_cache, indent_level * 2)) < 0)
         {
             Py_DECREF(encoded);
             return -1;
@@ -2203,10 +2185,10 @@ encoder_listencode_mapping(PyEncoderObject *s, PyObject *markers,
     else {
         Py_ASSERT(s->indent != Py_None);
         indent_level++;
-        separator = get_item_separator(s, indent_level, indent_cache);
-        if (separator == NULL) {
+        if (update_indent_cache(s, indent_level, indent_cache) < 0) {
             goto bail;
         }
+        separator = PyList_GET_ITEM(indent_cache, indent_level * 2 - 1);
     }
 
     if (s->sort_keys || !PyAnyDict_CheckExact(mapping)) {
@@ -2246,7 +2228,7 @@ encoder_listencode_mapping(PyEncoderObject *s, PyObject *markers,
     if (!first && indented) {
         indent_level--;
         if ((s->trailing_comma && _PyUnicodeWriter_WriteStr(writer, s->item_separator) < 0) ||
-            write_newline_indent(writer, indent_level, indent_cache) < 0)
+            _PyUnicodeWriter_WriteStr(writer, PyList_GET_ITEM(indent_cache, indent_level * 2)) < 0)
         {
             goto bail;
         }
@@ -2318,7 +2300,7 @@ _encoder_encode_sequence_lock_held(PyEncoderObject *s, PyObject *markers,
         if (*first) {
             *first = false;
             if (indented &&
-                write_newline_indent(writer, indent_level, indent_cache) < 0)
+                _PyUnicodeWriter_WriteStr(writer, PyList_GET_ITEM(indent_cache, indent_level * 2)) < 0)
             {
                 goto bail;
             }
@@ -2392,10 +2374,10 @@ encoder_listencode_sequence(PyEncoderObject *s, PyObject *markers,
     else {
         Py_ASSERT(s->indent != Py_None);
         indent_level++;
-        separator = get_item_separator(s, indent_level, indent_cache);
-        if (separator == NULL) {
+        if (update_indent_cache(s, indent_level, indent_cache) < 0) {
             goto bail;
         }
+        separator = PyList_GET_ITEM(indent_cache, indent_level * 2 - 1);
     }
     bool first = true;
     int result;
@@ -2416,7 +2398,7 @@ encoder_listencode_sequence(PyEncoderObject *s, PyObject *markers,
     if (!first && indented) {
         indent_level--;
         if ((s->trailing_comma && _PyUnicodeWriter_WriteStr(writer, s->item_separator) < 0) ||
-            write_newline_indent(writer, indent_level, indent_cache) < 0)
+            _PyUnicodeWriter_WriteStr(writer, PyList_GET_ITEM(indent_cache, indent_level * 2)) < 0)
         {
             goto bail;
         }
