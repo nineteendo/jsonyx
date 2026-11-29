@@ -68,7 +68,7 @@ except ImportError:
         bool_types: _ClassInfo,
         float_formatter: _Formatter,
         float_types: _ClassInfo,
-        hook: _Hook | None,
+        hook: _Hook | None,  # type: ignore
         indent: str | None,
         int_formatter: _Formatter,
         int_types: _ClassInfo,
@@ -93,10 +93,8 @@ except ImportError:
         """Make JSON encoder."""
         markers: set[int] | None = set() if check_circular else None
         if hook is None:
-            def new_hook(obj: Any) -> Any:
+            def hook(obj: Any) -> Any:
                 return obj
-
-            hook = new_hook
 
         if not ensure_ascii:
             def replace(match: Match[str]) -> str:
@@ -517,9 +515,9 @@ class Encoder:
         s: str = self._encoder(obj)
         try:
             if fp is None:
-                sys.stdout.write(s)  # Use sys.stdout to work with doctest
-            else:
-                fp.write(s)
+                fp = sys.stdout  # Use sys.stdout to work with doctest
+
+            fp.write(s)  # type: ignore
         except UnicodeEncodeError as exc:
             msg: str = f"(unicode error) {exc}"
             raise TruncatedSyntaxError(

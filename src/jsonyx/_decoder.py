@@ -668,7 +668,6 @@ class Decoder:
         """Create a new JSON decoder."""
         allow_surrogates: bool = "surrogates" in allow
         self._errors: str = "surrogatepass" if allow_surrogates else "strict"
-
         if hooks is None:
             hooks = {}
 
