@@ -206,6 +206,41 @@ Compact float example:
 .. note:: Case variations of :python:`["nan", "inf", "infinity", "-inf",
     "-infinity"]` are normalized.
 
+Streaming using a generator
+---------------------------
+
+.. versionadded:: 2.7
+
+>>> import jsonyx as json
+>>> from itertools import count
+>>> def make_consumer(obj, **kwargs):
+...     def consumer(make_gen):
+...         class _Writer:
+...             def write(self, chunk):
+...                 gen.send(chunk)
+...         gen = make_gen()
+...         next(gen)
+...         try:
+...             json.dump(obj, _Writer(), stream=True, **kwargs)
+...         finally:
+...             gen.close()
+...     return consumer
+...
+>>> @make_consumer([1, 2, 3])
+... def _():
+...     for i in count():
+...         chunk = yield
+...         print(f"chunk {i}: {chunk!r}")
+...
+chunk 0: '['
+chunk 1: '1'
+chunk 2: ', '
+chunk 3: '2'
+chunk 4: ', '
+chunk 5: '3'
+chunk 6: ']'
+chunk 7: '\n'
+
 Encoding :class:`enum.ReprEnum`
 -------------------------------
 

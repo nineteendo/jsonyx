@@ -19,7 +19,6 @@ if TYPE_CHECKING:
 
     _T_contra = TypeVar("_T_contra", contravariant=True)
 
-    # pylint: disable-next=R0903
     class Writer(Protocol[_T_contra]):
         """Writer."""
 
@@ -28,7 +27,8 @@ if TYPE_CHECKING:
 
     Writer.__module__ = "io"
     _ClassInfo = type | tuple["_ClassInfo", ...]
-    _Encoder = Callable[[object], str]
+    _Write = Callable[[str], Any]
+    _Encoder = Callable[[object, _Write | None], str]
     _Formatter = Callable[[object], str]
     _Hook = Callable[[Any], Any]
     _StrPath = PathLike[str] | str
@@ -152,7 +152,7 @@ except ImportError:
             )
 
         def write_sequence(
-            seq: Any, io: StringIO, indent_level: int, old_indent: str,
+            seq: Any, write: _Write, indent_level: int, old_indent: str,
         ) -> None:
             if markers is not None:
                 if (markerid := id(seq)) in markers:
@@ -161,7 +161,7 @@ except ImportError:
 
                 markers.add(markerid)
 
-            io.write("[")
+            write("[")
             current_indent: str = old_indent
             if indent is None or is_unindented(seq, indent_level):
                 indented: bool = False
@@ -177,12 +177,12 @@ except ImportError:
                 if first:
                     first = False
                     if indented:
-                        io.write(current_indent)
+                        write(current_indent)
                 else:
-                    io.write(current_item_separator)
+                    write(current_item_separator)
 
                 try:
-                    write_value(value, io, indent_level, current_indent)
+                    write_value(value, write, indent_level, current_indent)
                 except Exception as exc:
                     if (tb := exc.__traceback__) is not None:
                         exc.__traceback__ = tb.tb_next
@@ -194,15 +194,15 @@ except ImportError:
 
             if not first and indented:
                 if trailing_comma:
-                    io.write(item_separator)
+                    write(item_separator)
 
-                io.write(old_indent)
+                write(old_indent)
 
-            io.write("]")
+            write("]")
 
         def write_mapping(
             mapping: Any,
-            io: StringIO,
+            write: _Write,
             indent_level: int,
             old_indent: str,
         ) -> None:
@@ -213,7 +213,7 @@ except ImportError:
 
                 markers.add(markerid)
 
-            io.write("{")
+            write("{")
             current_indent: str = old_indent
             if indent is None or is_unindented(mapping.values(), indent_level):
                 indented: bool = False
@@ -255,20 +255,20 @@ except ImportError:
                 if first:
                     first = False
                     if indented:
-                        io.write(current_indent)
+                        write(current_indent)
                 else:
-                    io.write(current_item_separator)
+                    write(current_item_separator)
 
                 if not quoted_keys and s.isidentifier() and (
                     not ensure_ascii or s.isascii()
                 ):
-                    io.write(s)
+                    write(s)
                 else:
-                    io.write(encode_string(s))
+                    write(encode_string(s))
 
-                io.write(key_separator)
+                write(key_separator)
                 try:
-                    write_value(value, io, indent_level, current_indent)
+                    write_value(value, write, indent_level, current_indent)
                 except Exception as exc:
                     if (tb := exc.__traceback__) is not None:
                         exc.__traceback__ = tb.tb_next
@@ -280,32 +280,29 @@ except ImportError:
 
             if not first and indented:
                 if trailing_comma:
-                    io.write(item_separator)
+                    write(item_separator)
 
-                io.write(old_indent)
+                write(old_indent)
 
-            io.write("}")
+            write("}")
 
         def write_value(
-            obj: object,
-            io: StringIO,
-            indent_level: int,
-            current_indent: str,
+            obj: object, write: _Write, indent_level: int, current_indent: str,
         ) -> None:
             obj = hook(obj)
             if obj is None:
-                io.write("null")
+                write("null")
             elif isinstance(obj, (bool, bool_types)):
-                io.write("true" if obj else "false")
+                write("true" if obj else "false")
             elif isinstance(obj, (str, str_types)):
-                io.write(encode_string(str(obj)))
+                write(encode_string(str(obj)))
             elif isinstance(obj, (float, float_types)):
-                io.write(encode_number(float_formatter(obj)))
+                write(encode_number(float_formatter(obj)))
             elif isinstance(obj, (int, int_types)):
-                io.write(encode_number(int_formatter(obj)))
+                write(encode_number(int_formatter(obj)))
             elif isinstance(obj, (list, tuple, array_types)):
                 try:
-                    write_sequence(obj, io, indent_level, current_indent)
+                    write_sequence(obj, write, indent_level, current_indent)
                 except Exception as exc:
                     if (tb := exc.__traceback__) is not None:
                         exc.__traceback__ = tb.tb_next
@@ -313,7 +310,7 @@ except ImportError:
                     raise
             elif isinstance(obj, (dict, frozendict, object_types)):
                 try:
-                    write_mapping(obj, io, indent_level, current_indent)
+                    write_mapping(obj, write, indent_level, current_indent)
                 except Exception as exc:
                     if (tb := exc.__traceback__) is not None:
                         exc.__traceback__ = tb.tb_next
@@ -323,15 +320,18 @@ except ImportError:
                 msg: str = f"{type(obj).__name__} is not JSON serializable"
                 raise TypeError(msg)
 
-        def encoder(obj: object) -> str:
+        def encoder(obj: object, write: _Write | None) -> str:
             io: StringIO = StringIO()
+            if write is None:
+                write = io.write
+
             try:
-                write_value(obj, io, 0, "\n")
+                write_value(obj, write, 0, "\n")
             finally:
                 if markers is not None:
                     markers.clear()
 
-            io.write(end)
+            write(end)
             return io.getvalue()
 
         return encoder
@@ -443,15 +443,22 @@ class Encoder:
         self._errors: str = "surrogatepass" if allow_surrogates else "strict"
 
     def write(
-        self, obj: object, filename: _StrPath, encoding: str = "utf-8",
+        self,
+        obj: object,
+        filename: _StrPath,
+        encoding: str = "utf-8",
+        *,
+        stream: bool = False,
     ) -> None:
         r"""Serialize a Python object to a JSON file.
 
         .. versionchanged:: 2.0 Added ``encoding``.
+        .. versionchanged:: 2.7 Added ``stream``.
 
         :param obj: a Python object
         :param filename: the path to the JSON file
         :param encoding: the JSON encoding
+        :param stream: write the output incrementally
         :raises OSError: if the file can't be opened
         :raises RecursionError: if the object is too deeply nested
         :raises TypeError: for unserializable values
@@ -471,17 +478,24 @@ class Encoder:
             ...
             '["filesystem API"]\n'
 
-        .. note:: The output is not written incrementally, but in one-shot.
-
         """
         with Path(filename).open("w", -1, encoding, self._errors) as fp:
-            self.dump(obj, fp)
+            self.dump(obj, fp, stream=stream)
 
-    def dump(self, obj: object, fp: Writer[str] | None = None) -> None:
+    def dump(
+        self,
+        obj: object,
+        fp: Writer[str] | None = None,
+        *,
+        stream: bool = False,
+    ) -> None:
         r"""Serialize a Python object to an open JSON file.
+
+        .. versionchanged:: 2.7 Added ``stream``.
 
         :param obj: a Python object
         :param fp: an open JSON file
+        :param stream: write the output incrementally
         :raises RecursionError: if the object is too deeply nested
         :raises TypeError: for unserializable values
         :raises TruncatedSyntaxError: when failing to write to the file
@@ -509,15 +523,15 @@ class Encoder:
             >>> io.getvalue()
             '["writer protocol"]\n'
 
-        .. note:: The output is not written incrementally, but in one-shot.
-
         """
-        s: str = self._encoder(obj)
-        try:
-            if fp is None:
-                fp = sys.stdout  # Use sys.stdout to work with doctest
+        if fp is None:
+            fp = sys.stdout  # Use sys.stdout to work with doctest
 
-            fp.write(s)  # type: ignore
+        try:
+            if stream:
+                self._encoder(obj, fp.write)  # type: ignore
+            else:
+                fp.write(self._encoder(obj, None))  # type: ignore
         except UnicodeEncodeError as exc:
             msg: str = f"(unicode error) {exc}"
             raise TruncatedSyntaxError(
@@ -540,7 +554,7 @@ class Encoder:
             '["foo", {"bar": ["baz", null, 1.0, 2]}]\n'
 
         """
-        return self._encoder(obj)
+        return self._encoder(obj, None)
 
 
 Encoder.__module__ = "jsonyx"

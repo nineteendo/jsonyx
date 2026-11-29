@@ -38,7 +38,6 @@ _CIRCULAR_LIST: list[object] = []
 _CIRCULAR_LIST.append(_CIRCULAR_LIST)
 
 
-# pylint: disable-next=R0903
 class _MyBool:
     def __bool__(self) -> bool:
         return False
@@ -627,7 +626,6 @@ def test_evil_hook(json: ModuleType) -> None:
     """Test hook."""
     items: list[tuple[str, object]] = [("boom", object())]
 
-    # pylint: disable-next=R0903
     class _BadDict:
         @staticmethod
         def items() -> list[tuple[str, object]]:

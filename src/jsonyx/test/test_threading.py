@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 
-# pylint: disable-next=R0903
 class _MyMapping:
     def __init__(self) -> None:
         self._items: list[tuple[object, object]] = []

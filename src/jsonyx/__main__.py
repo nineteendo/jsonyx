@@ -17,7 +17,6 @@ from jsonyx import (
 from jsonyx.allow import EVERYTHING, NOTHING
 
 
-# pylint: disable-next=R0903
 class _Namespace:
     command: Literal["format", "patch", "diff"] | None
     commas: bool
@@ -34,12 +33,10 @@ class _Namespace:
     trailing_comma: bool
 
 
-# pylint: disable-next=R0903
 class _DiffNameSpace(_Namespace):
     old_input_filename: str
 
 
-# pylint: disable-next=R0903
 class _PatchNameSpace(_Namespace):
     patch_filename: str
 

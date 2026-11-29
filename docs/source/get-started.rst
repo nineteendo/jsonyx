@@ -73,7 +73,7 @@ Check if the correct version is installed
 .. code-block:: console
 
     $ jsonyx --version
-    jsonyx 2.6.0 (C extension)
+    jsonyx 2.7.0 (C extension)
 
 .. warning:: If the version number is followed by ``(Python)``, the performance
     will be up to 90.64x slower for encoding and up to 82.59x slower decoding,
@@ -127,8 +127,10 @@ Writing to a file:
 ...
 '["filesystem API"]\n'
 
-.. tip:: Use :class:`jsonyx.Encoder` directly for better performance.
-.. note:: The output is not written incrementally, but in one-shot.
+.. tip::
+
+    - Use :class:`jsonyx.Encoder` directly for better performance.
+    - Use :python:`stream=True` to write the output incrementally.
 
 Compact encoding
 ^^^^^^^^^^^^^^^^

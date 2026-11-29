@@ -22,7 +22,7 @@ __all__: list[str] = [
     "select_nodes",
     "write",
 ]
-__version__: str = "2.6.0"
+__version__: str = "2.7.0"
 
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
@@ -42,7 +42,6 @@ if TYPE_CHECKING:
     _T_co = TypeVar("_T_co", covariant=True)
     _T_contra = TypeVar("_T_contra", contravariant=True)
 
-    # pylint: disable-next=R0903
     class Reader(Protocol[_T_co]):
         """Reader."""
 
@@ -51,7 +50,6 @@ if TYPE_CHECKING:
 
     Reader.__module__ = "io"
 
-    # pylint: disable-next=R0903
     class Writer(Protocol[_T_contra]):
         """Writer."""
 
@@ -286,6 +284,7 @@ def write(
     separators: tuple[str, str] = (", ", ": "),
     skipkeys: bool = False,
     sort_keys: bool = False,
+    stream: bool = False,
     trailing_comma: bool = False,
     types: dict[str, _ClassInfo] | None = None,
 ) -> None:
@@ -313,6 +312,7 @@ def write(
 
     .. versionchanged:: 2.5 Made :python:`check_circular=False` unnecessary in
         single threaded performance
+    .. versionchanged:: 2.7 Added ``stream``.
 
     :param obj: a Python object
     :param filename: the path to the JSON file
@@ -331,6 +331,7 @@ def write(
     :param separators: the item and key separator
     :param skipkeys: skip non-string keys
     :param sort_keys: sort the keys of objects
+    :param stream: write the output incrementally
     :param trailing_comma: add a trailing comma when indented
     :param types: a dictionary of :ref:`additional types <additional_types>`
     :raises OSError: if the file can't be opened
@@ -352,11 +353,7 @@ def write(
         '["filesystem API"]\n'
 
     .. tip:: Use :class:`jsonyx.Encoder` directly for better performance.
-    .. note::
-
-        - The item separator is automatically stripped when indented.
-        - The output is not written incrementally, but in one-shot.
-
+    .. note:: The item separator is automatically stripped when indented.
     .. warning:: Avoid specifying ABCs for ``types``, that is very slow.
     .. seealso::
 
@@ -382,7 +379,7 @@ def write(
         sort_keys=sort_keys,
         trailing_comma=trailing_comma,
         types=types,
-    ).write(obj, filename, encoding)
+    ).write(obj, filename, encoding, stream=stream)
 
 
 def dump(
@@ -403,6 +400,7 @@ def dump(
     separators: tuple[str, str] = (", ", ": "),
     skipkeys: bool = False,
     sort_keys: bool = False,
+    stream: bool = False,
     trailing_comma: bool = False,
     types: dict[str, _ClassInfo] | None = None,
 ) -> None:
@@ -430,6 +428,7 @@ def dump(
 
     .. versionchanged:: 2.5 Made :python:`check_circular=False` unnecessary in
         single threaded performance
+    .. versionchanged:: 2.7 Added ``stream``.
 
     :param obj: a Python object
     :param fp: an open JSON file
@@ -447,6 +446,7 @@ def dump(
     :param separators: the item and key separator
     :param skipkeys: skip non-string keys
     :param sort_keys: sort the keys of objects
+    :param stream: write the output incrementally
     :param trailing_comma: add a trailing comma when indented
     :param types: a dictionary of :ref:`additional types <additional_types>`
     :raises RecursionError: if the object is too deeply nested
@@ -475,11 +475,7 @@ def dump(
         '["writer protocol"]\n'
 
     .. tip:: Use :class:`jsonyx.Encoder` directly for better performance.
-    .. note::
-
-        - The item separator is automatically stripped when indented.
-        - The output is not written incrementally, but in one-shot.
-
+    .. note:: The item separator is automatically stripped when indented.
     .. warning:: Avoid specifying ABCs for ``types``, that is very slow.
     .. seealso::
 
@@ -505,7 +501,7 @@ def dump(
         sort_keys=sort_keys,
         trailing_comma=trailing_comma,
         types=types,
-    ).dump(obj, fp)
+    ).dump(obj, fp, stream=stream)
 
 
 def dumps(

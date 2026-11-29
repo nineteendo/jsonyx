@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 
-# pylint: disable-next=R0903
 @dataclass
 class _MyBool:
     value: Any

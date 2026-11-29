@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     _Node = tuple[_Target, Any]
 
 
-# pylint: disable-next=R0903
 class _Slicer:
     @staticmethod
     def __getitem__(item: slice) -> slice:

@@ -24,7 +24,6 @@ if TYPE_CHECKING:
 
     _T_co = TypeVar("_T_co", covariant=True)
 
-    # pylint: disable-next=R0903
     class Reader(Protocol[_T_co]):
         """Reader."""
 

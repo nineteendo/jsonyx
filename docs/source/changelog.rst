@@ -13,6 +13,13 @@ Changelog
 jsonyx 2.x
 ----------
 
+jsonyx 2.7.0 (unreleased)
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+New Features:
+    - Added ``stream`` to :func:`jsonyx.dump`, :func:`jsonyx.write` and
+      :meth:`jsonyx.Encoder.dump`, :meth:`jsonyx.Encoder.write`
+
 jsonyx 2.6.0 (Nov 27, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
