@@ -215,13 +215,13 @@ Streaming using a generator
 >>> from itertools import count
 >>> def make_consumer(obj, **kwargs):
 ...     def consumer(make_gen):
-...         class _Writer:
+...         class Writer:
 ...             def write(self, chunk):
 ...                 gen.send(chunk)
 ...         gen = make_gen()
 ...         next(gen)
 ...         try:
-...             json.dump(obj, _Writer(), stream=True, **kwargs)
+...             json.dump(obj, Writer(), stream=True, **kwargs)
 ...         finally:
 ...             gen.close()
 ...     return consumer
