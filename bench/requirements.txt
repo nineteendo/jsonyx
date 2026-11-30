@@ -2,5 +2,4 @@ fastsimdjson==2.0.1
 msgspec==0.23.0
 orjson==3.13.0
 python-rapidjson==1.26
-simplejson==4.3.0
 tabulate==0.10.0

@@ -16,7 +16,6 @@ import fastsimdjson  # type: ignore[import-not-found]
 import msgspec
 import orjson
 import rapidjson
-import simplejson  # type: ignore[import-untyped]
 from tabulate import tabulate  # type: ignore[import-untyped]
 
 if sys.version_info >= (3, 10):
@@ -207,7 +206,6 @@ _STREAM_FUNCS: dict[str, _Func] = {
     "pyjsonyx": _make_writer(partial(pyjsonyx.Encoder().dump, stream=True)),
     # pylint: disable-next=I1101
     "rapidjson": _make_writer(rapidjson.Encoder()),
-    "simplejson": _make_writer(simplejson.dump),
 }
 _DECODE_FUNCS: dict[str, _Func] = {
     "json": json.loads,
