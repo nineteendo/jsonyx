@@ -100,8 +100,7 @@ except ImportError:
             def replace(match: Match[str]) -> str:
                 return _ESCAPE_DCT[match.group()]
 
-            def encode_string(s: str) -> str:
-                return f'"{_ESCAPE_CHARS.sub(replace, s)}"'
+            escape_chars: Pattern[str] = _ESCAPE_CHARS
         else:
             def replace(match: Match[str]) -> str:
                 s: str = match.group()
@@ -121,8 +120,7 @@ except ImportError:
 
                     return f"\\u{uni:04x}"
 
-            def encode_string(s: str) -> str:
-                return f'"{_ASCII_ESCAPE_CHARS.sub(replace, s)}"'
+            escape_chars = _ASCII_ESCAPE_CHARS
 
         def encode_number(s: str) -> str:
             if _NUMBER.fullmatch(s):
@@ -264,7 +262,9 @@ except ImportError:
                 ):
                     write(s)
                 else:
-                    write(encode_string(s))
+                    write('"')
+                    write(escape_chars.sub(replace, s))
+                    write('"')
 
                 write(key_separator)
                 try:
@@ -295,7 +295,9 @@ except ImportError:
             elif isinstance(obj, (bool, bool_types)):
                 write("true" if obj else "false")
             elif isinstance(obj, (str, str_types)):
-                write(encode_string(str(obj)))
+                write('"')
+                write(escape_chars.sub(replace, str(obj)))
+                write('"')
             elif isinstance(obj, (float, float_types)):
                 write(encode_number(float_formatter(obj)))
             elif isinstance(obj, (int, int_types)):
