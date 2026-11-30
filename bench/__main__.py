@@ -1,4 +1,5 @@
 """JSON benchmark."""
+# TODO(Nice Zombies): run streaming benchmark
 from __future__ import annotations
 
 __all__: list[str] = []
@@ -6,6 +7,7 @@ __all__: list[str] = []
 import json
 import sys
 from functools import partial
+from io import StringIO
 from math import inf
 from timeit import timeit
 from typing import TYPE_CHECKING, Any
@@ -13,6 +15,8 @@ from typing import TYPE_CHECKING, Any
 import fastsimdjson  # type: ignore[import-not-found]
 import msgspec
 import orjson
+import rapidjson
+import simplejson  # type: ignore[import-untyped]
 from tabulate import tabulate  # type: ignore[import-untyped]
 
 if sys.version_info >= (3, 10):
@@ -31,6 +35,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     _Func = Callable[[Any], Any]
+    _StreamFunc = Callable[[Any, StringIO], Any]
     _Factory = Callable[[int], Any]
 
 
@@ -166,6 +171,15 @@ def _make_dumpb(func: _Func) -> _Func:
     return lambda obj: func(obj).encode()
 
 
+def _make_writer(func: _StreamFunc) -> _Func:
+    def writer(obj: Any) -> Any:
+        fp: StringIO = StringIO()
+        func(obj, fp)
+        return fp.getvalue()
+
+    return writer
+
+
 def _make_loadb(func: _Func, encodings: set[str]) -> _Func:
     def loadb(s: Any) -> Any:
         encoding: str = jsonyx.detect_encoding(s)  # type: ignore
@@ -186,6 +200,14 @@ _ENCODE_FUNCS: dict[str, _Func] = {
     "msgspec": msgspec.json.Encoder().encode,
     # pylint: disable-next=E1101
     "orjson": orjson.dumps,
+}
+_STREAM_FUNCS: dict[str, _Func] = {
+    "json": _make_writer(json.dump),
+    "jsonyx": _make_writer(partial(jsonyx.Encoder().dump, stream=True)),
+    "pyjsonyx": _make_writer(partial(pyjsonyx.Encoder().dump, stream=True)),
+    # pylint: disable-next=I1101
+    "rapidjson": _make_writer(rapidjson.Encoder()),
+    "simplejson": _make_writer(simplejson.dump),
 }
 _DECODE_FUNCS: dict[str, _Func] = {
     "json": json.loads,
@@ -245,4 +267,5 @@ def _run_benchmark(
 if __name__ == "__main__":
     print(f"Python {sys.version}")
     _run_benchmark(_ENCODE_CASES, _ENCODE_FUNCS)
+    _run_benchmark(_ENCODE_CASES, _STREAM_FUNCS)
     _run_benchmark(_DECODE_CASES, _DECODE_FUNCS)
