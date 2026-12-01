@@ -1452,7 +1452,7 @@ writeASCIIString(_PyUnicodeWriter *writer, PyObject *pywriter, const char *str, 
     if (pywriter == Py_None) {
         return _PyUnicodeWriter_WriteASCIIString(writer, str, len);
     }
-    PyObject *encoded = PyUnicode_FromStringAndSize(str);
+    PyObject *encoded = PyUnicode_FromStringAndSize(str, len);
     if (encoded == NULL) {
         return -1;
     }
