@@ -191,9 +191,13 @@ def _make_loadb(func: _Func, encodings: set[str]) -> _Func:
 
 
 _ENCODE_FUNCS: dict[str, _Func] = {
-    "json": _make_dumpb(json.JSONEncoder().encode),
-    "jsonyx": _make_dumpb(jsonyx.Encoder().dumps),
-    "pyjsonyx": _make_dumpb(pyjsonyx.Encoder().dumps),
+    "json": _make_dumpb(
+        json.JSONEncoder(ensure_ascii=False, separators=(",", ":")).encode,
+    ),
+    "jsonyx": _make_dumpb(jsonyx.Encoder(end="", separators=(",", ":")).dumps),
+    "pyjsonyx": _make_dumpb(
+        pyjsonyx.Encoder(end="", separators=(",", ":")).dumps,
+    ),
     # pylint: disable-next=I1101
     "fastsimdjson": fastsimdjson.dumpb,  # type: ignore
     "msgspec": msgspec.json.Encoder().encode,
@@ -201,11 +205,17 @@ _ENCODE_FUNCS: dict[str, _Func] = {
     "orjson": orjson.dumps,
 }
 _STREAM_FUNCS: dict[str, _Func] = {
-    "json": _make_writer(json.dump),
-    "jsonyx": _make_writer(partial(jsonyx.Encoder().dump, stream=True)),
-    "pyjsonyx": _make_writer(partial(pyjsonyx.Encoder().dump, stream=True)),
+    "json": _make_writer(
+        partial(json.dump, ensure_ascii=False, separators=(",", ":")),
+    ),
+    "jsonyx": _make_writer(partial(
+        jsonyx.Encoder(end="", separators=(",", ":")).dump, stream=True,
+    )),
+    "pyjsonyx": _make_writer(partial(
+        pyjsonyx.Encoder(end="", separators=(",", ":")).dump, stream=True,
+    )),
     # pylint: disable-next=I1101
-    "rapidjson": _make_writer(rapidjson.Encoder()),
+    "rapidjson": _make_writer(rapidjson.Encoder(ensure_ascii=False)),
 }
 _DECODE_FUNCS: dict[str, _Func] = {
     "json": json.loads,
