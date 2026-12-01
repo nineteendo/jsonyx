@@ -100,8 +100,6 @@ typedef struct _PyEncoderObject {
 /* Forward decls */
 
 static PyObject *
-ascii_escape_unicode(PyObject *pystr, int allow_surrogates);
-static PyObject *
 scan_once_unicode(PyScannerObject *s, PyObject *memo, PyObject *pyfilename, PyObject *pystr, const void *str, int kind, Py_ssize_t len, Py_ssize_t idx, Py_ssize_t *next_idx_ptr);
 static PyObject *
 scanner_new(PyTypeObject *type, PyObject *args, PyObject *kwds);
@@ -123,12 +121,6 @@ static int
 encoder_listencode_mapping(PyEncoderObject *s, PyObject *markers, _PyUnicodeWriter *writer, PyObject *pywriter, PyObject *mapping, Py_ssize_t indent_level, PyObject *indent_cache);
 static void
 raise_errmsg(const char *msg, PyObject *filename, PyObject *s, Py_ssize_t start, Py_ssize_t end);
-static int
-encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *pywriter, PyObject *obj);
-static PyObject *
-encoder_encode_float_exact(PyEncoderObject *s, PyObject *obj);
-
-#define S_CHAR(c) (c >= ' ' && c <= '~' && c != '\\' && c != '"')
 
 static int
 _skip_comments(PyScannerObject *s, PyObject *pyfilename, PyObject *pystr, const void *str, int kind, Py_ssize_t len, Py_ssize_t *idx_ptr)
@@ -182,48 +174,9 @@ _skip_comments(PyScannerObject *s, PyObject *pyfilename, PyObject *pystr, const 
     return 0;
 }
 
-static Py_ssize_t
-ascii_escape_unichar(Py_UCS4 c, unsigned char *output, Py_ssize_t chars, int allow_surrogates)
-{
-    /* Escape unicode code point c to ASCII escape sequences
-    in char *output. output must have at least 12 bytes unused to
-    accommodate an escaped surrogate pair "\uXXXX\uXXXX" */
-    output[chars++] = '\\';
-    switch (c) {
-        case '\\': output[chars++] = c; break;
-        case '"': output[chars++] = c; break;
-        case '\b': output[chars++] = 'b'; break;
-        case '\f': output[chars++] = 'f'; break;
-        case '\n': output[chars++] = 'n'; break;
-        case '\r': output[chars++] = 'r'; break;
-        case '\t': output[chars++] = 't'; break;
-        default:
-            if (c >= 0x10000) {
-                /* UTF-16 surrogate pair */
-                Py_UCS4 v = Py_UNICODE_HIGH_SURROGATE(c);
-                output[chars++] = 'u';
-                output[chars++] = Py_hexdigits[(v >> 12) & 0xf];
-                output[chars++] = Py_hexdigits[(v >>  8) & 0xf];
-                output[chars++] = Py_hexdigits[(v >>  4) & 0xf];
-                output[chars++] = Py_hexdigits[(v      ) & 0xf];
-                c = Py_UNICODE_LOW_SURROGATE(c);
-                output[chars++] = '\\';
-            }
-            else if (0xd800 <= c && c <= 0xdfff && !allow_surrogates) {
-                PyErr_SetString(PyExc_ValueError, "Surrogates are not allowed");
-                return -1;
-            }
-            output[chars++] = 'u';
-            output[chars++] = Py_hexdigits[(c >> 12) & 0xf];
-            output[chars++] = Py_hexdigits[(c >>  8) & 0xf];
-            output[chars++] = Py_hexdigits[(c >>  4) & 0xf];
-            output[chars++] = Py_hexdigits[(c      ) & 0xf];
-    }
-    return chars;
-}
 
 static PyObject *
-ascii_escape_unicode(PyObject *pystr, int allow_surrogates)
+ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new ASCII-only escaped PyUnicode */
     Py_ssize_t i;
@@ -243,17 +196,16 @@ ascii_escape_unicode(PyObject *pystr, int allow_surrogates)
     for (i = 0, output_size = 0; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         Py_ssize_t d;
-        if (S_CHAR(c)) {
-            d = 1;
-        }
-        else {
-            switch(c) {
-            case '\\': case '"': case '\b': case '\f':
-            case '\n': case '\r': case '\t':
-                d = 2; break;
-            default:
+        switch(c) {
+        case '\\': case '"': case '\b': case '\f':
+        case '\n': case '\r': case '\t':
+            d = 2;
+            break;
+        default:
+            if (c <= 0x1f || c >= 0x7f)
                 d = c >= 0x10000 ? 12 : 6;
-            }
+            else
+                d = 1;
         }
         if (output_size > PY_SSIZE_T_MAX - d) {
             PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
@@ -275,14 +227,41 @@ ascii_escape_unicode(PyObject *pystr, int allow_surrogates)
     chars = 0;
     for (i = 0; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
-        if (S_CHAR(c)) {
-            output[chars++] = c;
-        }
-        else {
-            chars = ascii_escape_unichar(c, output, chars, allow_surrogates);
-            if (chars < 0) {
-                Py_DECREF(rval);
-                return NULL;
+        switch (c) {
+        case '\\': output[chars++] = '\\'; output[chars++] = c; break;
+        case '"': output[chars++] = '\\'; output[chars++] = c; break;
+        case '\b': output[chars++] = '\\'; output[chars++] = 'b'; break;
+        case '\f': output[chars++] = '\\'; output[chars++] = 'f'; break;
+        case '\n': output[chars++] = '\\'; output[chars++] = 'n'; break;
+        case '\r': output[chars++] = '\\'; output[chars++] = 'r'; break;
+        case '\t': output[chars++] = '\\'; output[chars++] = 't'; break;
+        default:
+            if (c <= 0x1f || c >= 0x7f) {
+                if (c >= 0x10000) {
+                    /* UTF-16 surrogate pair */
+                    Py_UCS4 v = Py_UNICODE_HIGH_SURROGATE(c);
+                    output[chars++] = '\\';
+                    output[chars++] = 'u';
+                    output[chars++] = Py_hexdigits[(v >> 12) & 0xf];
+                    output[chars++] = Py_hexdigits[(v >>  8) & 0xf];
+                    output[chars++] = Py_hexdigits[(v >>  4) & 0xf];
+                    output[chars++] = Py_hexdigits[(v      ) & 0xf];
+                    c = Py_UNICODE_LOW_SURROGATE(c);
+                }
+                else if (0xd800 <= c && c <= 0xdfff && !s->allow_surrogates) {
+                    PyErr_SetString(PyExc_ValueError, "Surrogates are not allowed");
+                    Py_DECREF(rval);
+                    return NULL;
+                }
+                output[chars++] = '\\';
+                output[chars++] = 'u';
+                output[chars++] = Py_hexdigits[(c >> 12) & 0xf];
+                output[chars++] = Py_hexdigits[(c >>  8) & 0xf];
+                output[chars++] = Py_hexdigits[(c >>  4) & 0xf];
+                output[chars++] = Py_hexdigits[(c      ) & 0xf];
+            }
+            else {
+                output[chars++] = c;
             }
         }
     }
@@ -1733,7 +1712,7 @@ encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *pyw
         encoded = escape_unicode(obj);
     }
     else {
-        encoded = ascii_escape_unicode(obj, s->allow_surrogates);
+        encoded = ascii_escape_unicode(s, obj);
     }
     if (encoded == NULL)
         return -1;
