@@ -432,7 +432,7 @@ except ImportError:
             pairs: list[tuple[Any, Any]] = []
             while True:
                 key_idx: int = end
-                if (nextchar := s[end:end + 1]) == '"':
+                if s[end:end + 1] == '"':
                     key, end = scan_string(filename, s, end + 1)
                 elif (
                     match := _UNQUOTED_KEY.match(s, end)
@@ -741,7 +741,6 @@ class Decoder:
             - Keys are never re-used across calls.
 
         """
-        name: str | None
         if name := getattr(fp, "name", None):
             return self.loads(fp.read(), filename=Path(root) / name)
 

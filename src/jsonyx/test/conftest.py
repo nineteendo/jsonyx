@@ -48,7 +48,6 @@ def get_cjson() -> ModuleType:
 @pytest.fixture(params=[cjson, pyjson], ids=["cjson", "pyjson"], name="json")
 def get_json(request: pytest.FixtureRequest) -> ModuleType:
     """Get JSON module."""
-    json: ModuleType | None
     if (json := request.param) is None:
         pytest.xfail("module unavailable")
         # pylint: disable-next=W0101
