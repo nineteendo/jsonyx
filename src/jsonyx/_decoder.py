@@ -61,7 +61,7 @@ _NUMBER: Pattern[str] = re.compile(
     ([eE][-+]?[0-9]+)?  # [exp]
     """, _FLAGS,
 )
-_UNQUOTED_KEY: Pattern[str] = re.compile(r"(?:\w+|[^\x00-\x7f]+)+", _FLAGS)
+_UNQUOTED_KEY: Pattern[str] = re.compile(r"[\w\x80-\U0010ffff]+", _FLAGS)
 _WHITESPACE: Pattern[str] = re.compile(r"[ \t\n\r]+", _FLAGS)
 
 

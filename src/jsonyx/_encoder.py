@@ -50,14 +50,14 @@ _ESCAPE_DCT: dict[str, str] = {
 _FLAGS: RegexFlag = VERBOSE | MULTILINE | DOTALL
 
 _ESCAPE_CHARS: Pattern[str] = re.compile(r'["\\\x00-\x1f]', _FLAGS)
-_ASCII_ESCAPE_CHARS: Pattern[str] = re.compile(r'["\\]|[^\x20-\x7e]', _FLAGS)
-_NUMBER: Pattern[str] = re.compile(
-    r"""
+_ASCII_ESCAPE_CHARS: Pattern[str] = re.compile(
+    r'["\\\x00-\x1f\x7f-\U0010ffff]', _FLAGS,
+)
+_NUMBER: Pattern[str] = re.compile(r"""
     (-?0|-?[1-9][0-9]*) # integer
     (\.[0-9]+)?         # [frac]
     ([eE][-+]?[0-9]+)?  # [exp]
-    """, _FLAGS,
-)
+""", _FLAGS)
 
 try:
     if not TYPE_CHECKING:

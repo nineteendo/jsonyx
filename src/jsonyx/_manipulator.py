@@ -24,23 +24,19 @@ if TYPE_CHECKING:
 _FLAGS: RegexFlag = VERBOSE | MULTILINE | DOTALL
 
 _INTEGER: Pattern[str] = re.compile(r"-?0|-?[1-9][0-9]*", _FLAGS)
-_NUMBER: Pattern[str] = re.compile(
-    r"""
+_NUMBER: Pattern[str] = re.compile(r"""
     (-?0|-?[1-9][0-9]*) # integer
     (\.[0-9]+)?         # [frac]
     ([eE][-+]?[0-9]+)?  # [exp]
-    """, _FLAGS,
-)
-_SLICE: Pattern[str] = re.compile(
-    r"""
+""", _FLAGS)
+_SLICE: Pattern[str] = re.compile(r"""
     (-?0|-?[1-9][0-9]*)?       # [start]
     :                          # ":"
     (-?0|-?[1-9][0-9]*)?       # [stop]
     (?::(-?0|-?[1-9][0-9]*)?)? # [":" [step]]
-    """, _FLAGS,
-)
+""", _FLAGS)
 _STR_CHUNK: Pattern[str] = re.compile(r"[^']*", _FLAGS)
-_UNQUOTED_KEY: Pattern[str] = re.compile(r"(?:\w+|[^\x00-\x7f]+)+", _FLAGS)
+_UNQUOTED_KEY: Pattern[str] = re.compile(r"[\w\x80-\U0010ffff]+", _FLAGS)
 _WHITESPACE: Pattern[str] = re.compile(r"\ +", _FLAGS)
 
 

@@ -167,6 +167,7 @@ def test_string(json: ModuleType, obj: str) -> None:
 
 
 @pytest.mark.parametrize(("obj", "expected"), [
+    ("\x7f", r"\u007f"),
     ("\xa3", r"\u00a3"),
     ("\u0418", r"\u0418"),
     ("\u0939", r"\u0939"),
