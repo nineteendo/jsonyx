@@ -224,8 +224,8 @@ Compact float example:
 .. tab:: Code
 
     >>> import jsonyx as json
-    ... from time import sleep
-    ... class SleepWriter:
+    >>> from time import sleep
+    >>> class SleepWriter:
     ...     def __init__(self, delay):
     ...         self.delay = delay
     ...     def write(self, chunk):
