@@ -206,40 +206,37 @@ Compact float example:
 .. note:: Case variations of :python:`["nan", "inf", "infinity", "-inf",
     "-infinity"]` are normalized.
 
-Streaming using a generator
----------------------------
+Dramatic Output
+---------------
 
 .. versionadded:: 2.7
 
->>> import jsonyx as json
->>> from itertools import count
->>> def make_consumer(obj, **kwargs):
-...     def consumer(make_gen):
-...         class Writer:
-...             def write(self, chunk):
-...                 gen.send(chunk)
-...         gen = make_gen()
-...         next(gen)
-...         try:
-...             json.dump(obj, Writer(), stream=True, **kwargs)
-...         finally:
-...             gen.close()
-...     return consumer
-...
->>> @make_consumer([1, 2, 3])
-... def _():
-...     for i in count():
-...         chunk = yield
-...         print(f"chunk {i}: {chunk!r}")
-...
-chunk 0: '['
-chunk 1: '1'
-chunk 2: ', '
-chunk 3: '2'
-chunk 4: ', '
-chunk 5: '3'
-chunk 6: ']'
-chunk 7: '\n'
+.. only:: not latex
+
+    .. image:: /_images/light/dramatic.gif
+        :class: only-light
+
+    .. image:: /_images/dark/dramatic.svg
+        :class: only-dark
+
+.. only:: latex
+
+    >>> import jsonyx as json
+    ... from time import sleep
+    ... class SleepWriter:
+    ...     def __init__(self, delay):
+    ...         self.delay = delay
+    ...     def write(self, chunk):
+    ...         print(end=chunk, flush=True)
+    ...         sleep(self.delay)
+    ... 
+    >>> json.dump(list(range(100)), SleepWriter(0.01), stream=True)
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 2
+    2, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 4
+    2, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 6
+    2, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 8
+    2, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
+    >>>
 
 Encoding :class:`enum.ReprEnum`
 -------------------------------
