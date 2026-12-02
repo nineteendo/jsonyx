@@ -211,6 +211,9 @@ Compact float example:
 
 .. versionadded:: 2.7
 
+Recorded with `asciinema <https://asciinema.org>`_ by
+`Marcin Kulik <https://hachyderm.io/@ku1ik>`_.
+
 .. only:: not latex
 
     .. tab:: Animation
