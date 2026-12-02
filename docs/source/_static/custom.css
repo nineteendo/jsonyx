@@ -13,10 +13,10 @@ button.copybtn:focus, .tab-set > input:focus + label {
 [role=main] .table-wrapper.container {
     padding: 0;
 }
-[role=main] .tab-content > img:first-child {
+[role=main] .tab-content > img:not(.highlight):first-child {
     margin-top: 1rem;
 }
-img {
+img:not(.highlight) {
     margin-top: 1rem;
 }
 table.docutils {

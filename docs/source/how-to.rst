@@ -216,10 +216,10 @@ Compact float example:
     .. tab:: Animation
 
         .. image:: /_images/light/dramatic.gif
-            :class: only-light
+            :class: highlight only-light
 
         .. image:: /_images/dark/dramatic.gif
-            :class: only-dark
+            :class: highlight only-dark
 
 .. tab:: Code
 
