@@ -206,8 +206,8 @@ Compact float example:
 .. note:: Case variations of :python:`["nan", "inf", "infinity", "-inf",
     "-infinity"]` are normalized.
 
-Dramatic Output
----------------
+:pypi:`dramatic`-like Output
+----------------------------
 
 .. versionadded:: 2.7
 
@@ -216,7 +216,7 @@ Dramatic Output
     .. image:: /_images/light/dramatic.gif
         :class: only-light
 
-    .. image:: /_images/dark/dramatic.svg
+    .. image:: /_images/dark/dramatic.gif
         :class: only-dark
 
 .. only:: latex
