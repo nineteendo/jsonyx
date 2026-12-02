@@ -1197,7 +1197,7 @@ scan_once_unicode(PyScannerObject *s, PyObject *memo, PyObject *pyfilename, PyOb
 static PyObject *
 scanner_call(PyObject *op, PyObject *args, PyObject *kwds)
 {
-    PyScannerObject *self = PyScannerObject_CAST(op);
+    PyScannerObject *s = PyScannerObject_CAST(op);
     /* Python callable interface to scan_once_{str,unicode} */
     PyObject *pyfilename;
     PyObject *pystr;
@@ -1218,12 +1218,12 @@ scanner_call(PyObject *op, PyObject *args, PyObject *kwds)
         raise_errmsg("Unexpected UTF-8 BOM", pyfilename, pystr, 0, 1);
         return NULL;
     }
-    if (_skip_comments(self, pyfilename, pystr, str, kind, len, &idx) < 0)
+    if (_skip_comments(s, pyfilename, pystr, str, kind, len, &idx) < 0)
     {
         return NULL;
     }
     PyObject *memo;
-    if (self->cache_keys) {
+    if (s->cache_keys) {
         memo = PyDict_New();
         if (memo == NULL) {
             return NULL;
@@ -1233,13 +1233,13 @@ scanner_call(PyObject *op, PyObject *args, PyObject *kwds)
         // Py_None is a borrowed reference, while memo is a strong one
         memo = Py_NewRef(Py_None);
     }
-    rval = scan_once_unicode(self, memo, pyfilename, pystr, str, kind, len, idx, &next_idx);
+    rval = scan_once_unicode(s, memo, pyfilename, pystr, str, kind, len, idx, &next_idx);
     Py_DECREF(memo);
     if (rval == NULL) {
         return NULL;
     }
     idx = next_idx;
-    if (_skip_comments(self, pyfilename, pystr, str, kind, len, &idx) < 0) {
+    if (_skip_comments(s, pyfilename, pystr, str, kind, len, &idx) < 0) {
         return NULL;
     }
     if (idx < len) {
@@ -1502,7 +1502,7 @@ encoder_call(PyObject *op, PyObject *args, PyObject *kwds)
     PyObject *obj;
     PyObject *pywriter;
     _PyUnicodeWriter writer;
-    PyEncoderObject *self = PyEncoderObject_CAST(op);
+    PyEncoderObject *s = PyEncoderObject_CAST(op);
 
     if (!PyArg_ParseTupleAndKeywords(args, kwds, "OO:encode", kwlist,
         &obj, &pywriter))
@@ -1513,13 +1513,13 @@ encoder_call(PyObject *op, PyObject *args, PyObject *kwds)
 
     PyObject *indent_cache = NULL;
     PyObject *markers = NULL;
-    if (self->indent != Py_None) {
+    if (s->indent != Py_None) {
         indent_cache = create_indent_cache();
         if (indent_cache == NULL) {
             goto bail;
         }
     }
-    if (self->check_circular) {
+    if (s->check_circular) {
         markers = PySet_New(NULL);
         if (markers == NULL) {
             goto bail;
@@ -1528,11 +1528,11 @@ encoder_call(PyObject *op, PyObject *args, PyObject *kwds)
     else {
         markers = Py_None;
     }
-    if (encoder_listencode_obj(self, markers, &writer, pywriter, obj, 0, indent_cache)) {
+    if (encoder_listencode_obj(s, markers, &writer, pywriter, obj, 0, indent_cache)) {
         goto bail;
     }
 
-    if (writeStr(&writer, pywriter, self->end) < 0) {
+    if (writeStr(&writer, pywriter, s->end) < 0) {
         goto bail;
     }
     Py_DECREF(markers);
@@ -2480,8 +2480,8 @@ encoder_traverse(PyObject *op, visitproc visit, void *arg)
     Py_VISIT(self->object_types);
     Py_VISIT(self->str_types);
     Py_VISIT(self->end);
-    Py_VISIT(self->key_separator);
     Py_VISIT(self->item_separator);
+    Py_VISIT(self->key_separator);
     Py_VISIT(self->long_item_separator);
     return 0;
 }
@@ -2502,8 +2502,8 @@ encoder_clear(PyObject *op)
     Py_CLEAR(self->object_types);
     Py_CLEAR(self->str_types);
     Py_CLEAR(self->end);
-    Py_CLEAR(self->key_separator);
     Py_CLEAR(self->item_separator);
+    Py_CLEAR(self->key_separator);
     Py_CLEAR(self->long_item_separator);
     return 0;
 }
