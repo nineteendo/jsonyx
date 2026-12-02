@@ -3,8 +3,11 @@ Benchmark (Dec 2, 2026)
 
 Benchmark code: https://github.com/nineteendo/jsonyx/blob/main/bench/__main__.py
 
-We recommend to use :pypi:`fastsimdjson`, :pypi:`orjson` or :pypi:`msgspec` or 
-:pypi:`rapidjson` for performance critical applications:
+For performance-critical applications, we recommend using:
+
+- :pypi:`fastsimdjson`, :pypi:`orjson` or :pypi:`msgspec` for JSON encoding and
+  decoding
+- :pypi:`rapidjson` for writing JSON incrementally
 
 Encoding JSON
 -------------
@@ -252,8 +255,8 @@ Encoding JSON
             non-empty dictionary   14.79x  4.64x        1.13x   1.21x      1.00x     20.48 ns
             ====================== ====== ====== ============ ======= ========== ============
 
-Streaming JSON
---------------
+Writing JSON Incrementally
+--------------------------
 
 .. versionadded:: 2.7
 
