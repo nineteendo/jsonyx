@@ -213,13 +213,15 @@ Compact float example:
 
 .. only:: not latex
 
-    .. image:: /_images/light/dramatic.gif
-        :class: only-light
+    .. tab:: Animation
 
-    .. image:: /_images/dark/dramatic.gif
-        :class: only-dark
+        .. image:: /_images/light/dramatic.gif
+            :class: only-light
 
-.. only:: latex
+        .. image:: /_images/dark/dramatic.gif
+            :class: only-dark
+
+.. tab:: Code
 
     >>> import jsonyx as json
     ... from time import sleep
