@@ -1775,9 +1775,8 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
             if (pywriter == Py_None) {
                 return PyUnicodeWriter_WriteRepr((PyUnicodeWriter*)writer, obj);
             }
-#else
-            encoded = PyObject_Str(obj);
 #endif
+            encoded = PyObject_Str(obj);
         }
         else {
             encoded = encoder_encode_int(s, obj);
