@@ -1,4 +1,5 @@
 """JSON benchmark."""
+# TODO(Nice Zombies): re-run benchmark
 from __future__ import annotations
 
 __all__: list[str] = []
@@ -6,7 +7,6 @@ __all__: list[str] = []
 import json
 import sys
 from functools import partial
-from io import StringIO
 from math import inf
 from timeit import timeit
 from typing import TYPE_CHECKING, Any
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     _Func = Callable[[Any], Any]
-    _StreamFunc = Callable[[Any, StringIO], Any]
+    _StreamFunc = Callable[[Any, "_Writer"], Any]
     _Factory = Callable[[int], Any]
 
 
@@ -169,13 +169,15 @@ def _make_dumpb(func: _Func) -> _Func:
     return lambda obj: func(obj).encode()
 
 
-def _make_writer(func: _StreamFunc) -> _Func:
-    def writer(obj: Any) -> Any:
-        fp: StringIO = StringIO()
-        func(obj, fp)
-        return fp.getvalue()
+class _Writer:
+    encoding: None = None
 
-    return writer
+    def write(self, chunk: str) -> None:
+        """Discard chunk."""
+
+
+def _make_writer(func: _StreamFunc, **kwargs: Any) -> _Func:
+    return lambda obj: func(obj, _Writer(), **kwargs)
 
 
 def _make_loadb(func: _Func, encodings: set[str]) -> _Func:
@@ -198,32 +200,32 @@ _ENCODE_FUNCS: dict[str, _Func] = {
         pyjsonyx.Encoder(end="", separators=(",", ":")).dumps,
     ),
     # pylint: disable-next=I1101
-    "fastsimdjson": fastsimdjson.dumpb,  # type: ignore
+    "fastsimdjson": fastsimdjson.dumpb,
     "msgspec": msgspec.json.Encoder().encode,
     # pylint: disable-next=E1101
     "orjson": orjson.dumps,
 }
 _STREAM_FUNCS: dict[str, _Func] = {
-    "json": _make_writer(
-        partial(json.dump, ensure_ascii=False, separators=(",", ":")),
-    ),
-    "jsonyx": _make_writer(partial(
+    "json": _make_writer(json.dump, ensure_ascii=False, separators=(",", ":")),
+    "jsonyx": _make_writer(
         jsonyx.Encoder(end="", separators=(",", ":")).dump, stream=True,
-    )),
-    "pyjsonyx": _make_writer(partial(
+    ),
+    "pyjsonyx": _make_writer(
         pyjsonyx.Encoder(end="", separators=(",", ":")).dump, stream=True,
-    )),
-    # pylint: disable-next=I1101
-    "rapidjson": _make_writer(rapidjson.Encoder(ensure_ascii=False)),
+    ),
+    "fastsimdjson": _make_writer(  # pylint: disable-next=I1101
+        fastsimdjson.dump, ensure_ascii=False, separators=(",", ":"),
+    ),
+    "rapidjson": _make_writer(  # pylint: disable-next=I1101
+        rapidjson.Encoder(ensure_ascii=False),  # type: ignore
+    ),
 }
 _DECODE_FUNCS: dict[str, _Func] = {
     "json": json.loads,
     "jsonyx": jsonyx.Decoder().loads,
     "pyjsonyx": pyjsonyx.Decoder().loads,
-    "fastsimdjson": _make_loadb(
-        # pylint: disable-next=I1101
-        fastsimdjson.loads, {"utf-8", "utf-8-sig"},  # type: ignore
-    ),
+    # pylint: disable-next=I1101
+    "fastsimdjson": _make_loadb(fastsimdjson.loads, {"utf-8", "utf-8-sig"}),
     "msgspec": _make_loadb(msgspec.json.Decoder().decode, {"utf-8"}),
     # pylint: disable-next=E1101
     "orjson": _make_loadb(orjson.loads, {"utf-8"}),
