@@ -76,7 +76,8 @@ Check if the correct version is installed
     jsonyx 2.7.0 (C extension)
 
 .. warning:: If the version number is followed by ``(Python)``, the performance
-    will be up to 89.62x slower, so make sure you have a
+    will be up to 98.72x slower for encoding, 128.92x for streaming and 81.25x
+    for decoding, so make sure you have a
     `C compiler <https://wiki.python.org/moin/WindowsCompilers>`_ installed on
     Windows.
 
