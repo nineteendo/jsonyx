@@ -1669,8 +1669,12 @@ encoder_encode_float_exact(PyEncoderObject *s, PyObject *obj)
     else {
         encoded = PyUnicode_FromStringAndSize("NaN", 3);
     }
+    if (encoded == NULL) {
+        return NULL;
+    }
     if (!s->allow_nan_and_infinity) {
         PyErr_Format(PyExc_ValueError, "%U is not allowed", encoded);
+        Py_DECREF(encoded);
         return NULL;
     }
     return encoded;
@@ -1693,45 +1697,45 @@ encoder_encode_number(PyEncoderObject *s, PyObject *encoded)
     if (_match_number_unicode(str, kind, len, &match_len, &_is_float) >= 0 &&
         match_len == len)
     {
-        return encoded;
+        return Py_NewRef(encoded);
     }
 
-    PyObject *encoded_lower = PyObject_CallMethod(encoded, "lower", NULL);
-    if (encoded_lower == NULL) {
-        goto bail;
+    PyObject *normalized = PyObject_CallMethod(encoded, "lower", NULL);
+    if (normalized == NULL) {
+        return NULL;
     }
 
     if (PyUnicode_CompareWithASCIIString(encoded_lower, "nan") == 0)
     {
-        Py_SETREF(encoded, PyUnicode_FromStringAndSize("NaN", 3));
+        Py_SETREF(normalized, PyUnicode_FromStringAndSize("NaN", 3));
     }
     else if (PyUnicode_CompareWithASCIIString(encoded_lower, "inf") == 0 ||
              PyUnicode_CompareWithASCIIString(encoded_lower, "infinity") == 0)
     {
-        Py_SETREF(encoded, PyUnicode_FromStringAndSize("Infinity", 8));
+        Py_SETREF(normalized, PyUnicode_FromStringAndSize("Infinity", 8));
     }
     else if (PyUnicode_CompareWithASCIIString(encoded_lower, "-inf") == 0 ||
              PyUnicode_CompareWithASCIIString(encoded_lower, "-infinity") == 0)
     {
-        Py_SETREF(encoded, PyUnicode_FromStringAndSize("-Infinity", 9));
+        Py_SETREF(normalized, PyUnicode_FromStringAndSize("-Infinity", 9));
     }
     else {
-        Py_DECREF(encoded_lower);
+        Py_DECREF(normalized);
         PyErr_Format(PyExc_ValueError, "%U is not a valid JSON number", encoded);
-        goto bail;
+        return NULL;
     }
 
-    Py_DECREF(encoded_lower);
+    if (normalized == NULL) {
+        return NULL;
+    }
+
     if (!s->allow_nan_and_infinity) {
-        PyErr_Format(PyExc_ValueError, "%U is not allowed", encoded);
-        goto bail;
+        PyErr_Format(PyExc_ValueError, "%U is not allowed", normalized);
+        Py_DECREF(normalized);
+        return NULL;
     }
 
-    return encoded;
-
-bail:
-    Py_DECREF(encoded);
-    return NULL;
+    return normalized;
 }
 
 static PyObject *
@@ -1747,7 +1751,8 @@ encoder_encode_int(PyEncoderObject *s, PyObject *obj)
     if (encoded == NULL) {
         return NULL;
     }
-    return encoder_encode_number(s, encoded);
+    Py_SETREF(encoded, encoder_encode_number(s, encoded));
+    return encoded;
 }
 
 static PyObject *
@@ -1763,7 +1768,8 @@ encoder_encode_float(PyEncoderObject *s, PyObject *obj)
     if (encoded == NULL) {
         return NULL;
     }
-    return encoder_encode_number(s, encoded);
+    Py_SETREF(encoded, encoder_encode_number(s, encoded));
+    return encoded;
 }
 
 static int
@@ -1804,7 +1810,7 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
                        PyObject *indent_cache)
 {
     /* Encode Python object obj to a JSON term */
-    PyObject *new_obj;
+    PyObject *encoded;
     int rv;
 
     if (s->hook != Py_None) {
@@ -1823,7 +1829,6 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
         return writeStr(writer, pywriter, s->false_literal);
     }
     else if (PyUnicode_Check(obj)) {
-        PyObject *encoded;
         if (PyUnicode_CheckExact(obj)) {
             // obj is a borrowed reference, while encoded is a strong one
             encoded = Py_NewRef(obj);
@@ -1837,7 +1842,6 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
         return rv;
     }
     else if (PyLong_Check(obj)) {
-        PyObject *encoded;
         if (PyLong_CheckExact(obj) && s->int_formatter == (PyObject *)&PyUnicode_Type) {
             // Fast-path for exact integers
 #if PY_VERSION_HEX >= 0x030E0000
@@ -1855,7 +1859,6 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
         return _steal_accumulate(writer, pywriter, encoded);
     }
     else if (PyFloat_Check(obj)) {
-        PyObject *encoded;
         if (PyFloat_CheckExact(obj) && s->float_formatter == (PyObject *)&PyUnicode_Type) {
             return encoder_write_float_exact(s, writer, pywriter, obj);
         }
@@ -1890,18 +1893,18 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
     else if (PyObject_IsInstance(obj, s->str_types)) {
         if (PyErr_Occurred())
             return -1;
-        new_obj = PyObject_Str(obj);
-        if (new_obj == NULL)
+        encoded = PyObject_Str(obj);
+        if (encoded == NULL)
             return -1;
-        rv = encoder_write_string(s, writer, pywriter, new_obj);
-        Py_DECREF(new_obj);
+        rv = encoder_write_string(s, writer, pywriter, encoded);
+        Py_DECREF(encoded);
         return rv;
     }
     else if (PyObject_IsInstance(obj, s->int_types))
     {
         if (PyErr_Occurred())
             return -1;
-        PyObject *encoded = encoder_encode_int(s, obj);
+        encoded = encoder_encode_int(s, obj);
         if (encoded == NULL)
             return -1;
         return _steal_accumulate(writer, pywriter, encoded);
@@ -1910,7 +1913,7 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
     {
         if (PyErr_Occurred())
             return -1;
-        PyObject *encoded = encoder_encode_float(s, obj);
+        encoded = encoder_encode_float(s, obj);
         if (encoded == NULL)
             return -1;
         return _steal_accumulate(writer, pywriter, encoded);
@@ -2033,7 +2036,7 @@ encoder_encode_key_value(PyEncoderObject *s, PyObject *markers,
         }
 
         if (!s->allow_non_str_keys) {
-            Py_DECREF(encoded);
+            Py_XDECREF(encoded);
             if (s->skipkeys) {
                 return 0;
             }
@@ -2063,14 +2066,12 @@ encoder_encode_key_value(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (encoded == NULL) {
-        return -1;
-    }
-
     if (s->quoted_keys || !PyUnicode_IsIdentifier(encoded) ||
         (s->ensure_ascii && !PyUnicode_IS_ASCII(key)))
     {
-        if (encoder_write_string(s, writer, pywriter, encoded) < 0) {
+        int rv = encoder_write_string(s, writer, pywriter, encoded);
+        Py_DECREF(encoded);
+        if (rv < 0) {
             return -1;
         }
     }
