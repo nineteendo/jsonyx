@@ -192,8 +192,24 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
     input = PyUnicode_DATA(pystr);
     kind = PyUnicode_KIND(pystr);
 
+    /* Find the first character that needs escaping */
+    for (i = 0; i < input_chars; i++) {
+        Py_UCS4 c = PyUnicode_READ(kind, input, i);
+        switch(c) {
+        case '\\': case '"': case '\b': case '\f':
+        case '\n': case '\r': case '\t':
+            goto escape;
+        default:
+            if (c <= 0x1f || c >= 0x7f)
+                goto escape;
+        }
+    }
+
+    return Py_NewRef(pystr);
+
+escape:
     /* Compute the output size */
-    for (i = 0, output_size = 0; i < input_chars; i++) {
+    for (output_size = i; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         Py_ssize_t d;
         switch(c) {
@@ -212,11 +228,6 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
             return NULL;
         }
         output_size += d;
-    }
-
-    if (output_size == input_chars) {
-        /* No need to escape anything */
-        return Py_NewRef(pystr);
     }
 
     rval = PyUnicode_New(output_size, 127);
@@ -287,8 +298,24 @@ escape_unicode(PyObject *pystr)
     input = PyUnicode_DATA(pystr);
     kind = PyUnicode_KIND(pystr);
 
+    /* Find the first character that needs escaping */
+    for (i = 0; i < input_chars; i++) {
+        Py_UCS4 c = PyUnicode_READ(kind, input, i);
+        switch (c) {
+        case '\\': case '"': case '\b': case '\f':
+        case '\n': case '\r': case '\t':
+            goto escape;
+        default:
+            if (c <= 0x1f)
+                goto escape;
+        }
+    }
+
+    return Py_NewRef(pystr);
+
+escape:
     /* Compute the output size */
-    for (i = 0, output_size = 0; i < input_chars; i++) {
+    for (output_size = i; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         Py_ssize_t d;
         switch (c) {
@@ -307,11 +334,6 @@ escape_unicode(PyObject *pystr)
             return NULL;
         }
         output_size += d;
-    }
-
-    if (output_size == input_chars) {
-        /* No need to escape anything */
-        return Py_NewRef(pystr);
     }
 
     rval = PyUnicode_New(output_size, maxchar);

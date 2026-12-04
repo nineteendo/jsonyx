@@ -20,6 +20,9 @@ New Features:
     - Added ``stream`` to :func:`jsonyx.dump`, :func:`jsonyx.write` and
       :meth:`jsonyx.Encoder.dump`, :meth:`jsonyx.Encoder.write`
 
+Improvements:
+    - Sped up :class:`str` encoding
+
 jsonyx 2.6.0 (Nov 27, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
