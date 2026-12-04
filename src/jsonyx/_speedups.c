@@ -1534,13 +1534,20 @@ bail:
 }
 
 static int
-writeASCIIString(_PyUnicodeWriter *writer, PyObject *pywriter, const char *str, Py_ssize_t len) {
+writeASCIIString(_PyUnicodeWriter *writer, PyObject *pywriter, PyObject *pystr, const char *str, Py_ssize_t len) {
     if (pywriter == Py_None) {
         return _PyUnicodeWriter_WriteASCIIString(writer, str, len);
     }
-    PyObject *encoded = PyUnicode_FromStringAndSize(str, len);
-    if (encoded == NULL) {
-        return -1;
+    PyObject *encoded;
+    if (pystr != NULL) {
+        // pystr is a borrowed reference, while encoded is a strong one
+        encoded = Py_NewRef(pystr);
+    }
+    else {
+        encoded = PyUnicode_FromStringAndSize(str, len);
+        if (encoded == NULL) {
+            return -1;
+        }
     }
     Py_SETREF(encoded, PyObject_CallOneArg(pywriter, encoded));
     if (encoded == NULL) {
@@ -1551,11 +1558,24 @@ writeASCIIString(_PyUnicodeWriter *writer, PyObject *pywriter, const char *str, 
 }
 
 static int
-writeStr(_PyUnicodeWriter *writer, PyObject *pywriter, PyObject *str) {
+writeStr(_PyUnicodeWriter *writer, PyObject *pywriter, PyObject *pystr) {
     if (pywriter == Py_None) {
-        return _PyUnicodeWriter_WriteStr(writer, str);
+        return _PyUnicodeWriter_WriteStr(writer, pystr);
     }
-    PyObject *encoded = PyObject_CallOneArg(pywriter, str);
+    PyObject *encoded = PyObject_CallOneArg(pywriter, pystr);
+    if (encoded == NULL) {
+        return -1;
+    }
+    Py_DECREF(encoded);
+    return 0;
+}
+
+static int
+writeChar(_PyUnicodeWriter *writer, PyObject *pywriter, PyObject *pystr, Py_UCS4 ch) {
+    if (pywriter == Py_None) {
+        return _PyUnicodeWriter_WriteChar(writer, ch);
+    }
+    PyObject *encoded = PyObject_CallOneArg(pywriter, pystr);
     if (encoded == NULL) {
         return -1;
     }
@@ -1626,7 +1646,7 @@ encoder_write_float_exact(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject
             PyErr_NoMemory();
             return -1;
         }
-        int res = writeASCIIString(writer, pywriter, buf, strlen(buf));
+        int res = writeASCIIString(writer, pywriter, NULL, buf, strlen(buf));
         PyMem_Free(buf);
         return res;
     }
@@ -1648,7 +1668,7 @@ encoder_write_float_exact(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject
         PyErr_Format(PyExc_ValueError, "%s is not allowed", str);
         return -1;
     }
-    return writeASCIIString(writer, pywriter, str, len);
+    return writeASCIIString(writer, pywriter, NULL, str, len);
 }
 
 static PyObject *
@@ -1786,7 +1806,7 @@ encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *pyw
 {
     /* Return the JSON representation of a string */
     PyObject *encoded;
-    if (writeStr(writer, pywriter, s->string_delimiter) < 0) {
+    if (writeChar(writer, pywriter, s->string_delimiter, '"') < 0) {
         return -1;
     }
     if (!s->ensure_ascii) {
@@ -1800,7 +1820,7 @@ encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *pyw
     if (_steal_accumulate(writer, pywriter, encoded) < 0) {
         return -1;
     }
-    return writeStr(writer, pywriter, s->string_delimiter);
+    return writeChar(writer, pywriter, s->string_delimiter, '"');
 }
 
 static int
@@ -1820,13 +1840,13 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
         }
     }
     if (obj == Py_None) {
-      return writeStr(writer, pywriter, s->null_literal);
+      return writeASCIIString(writer, pywriter, s->null_literal, "null", 4);
     }
     else if (obj == Py_True) {
-        return writeStr(writer, pywriter, s->true_literal);
+        return writeASCIIString(writer, pywriter, s->true_literal, "true", 4);
     }
     else if (obj == Py_False) {
-        return writeStr(writer, pywriter, s->false_literal);
+        return writeASCIIString(writer, pywriter, s->false_literal, "false", 5);
     }
     else if (PyUnicode_Check(obj)) {
         if (PyUnicode_CheckExact(obj)) {
@@ -1888,7 +1908,12 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
         if (rv == -1) {
             return -1;
         }
-        return writeStr(writer, pywriter, rv ? s->true_literal : s->false_literal);
+        else if (rv) {
+            return writeASCIIString(writer, pywriter, s->true_literal, "true", 4);
+        }
+        else {
+            return writeASCIIString(writer, pywriter, s->false_literal, "false", 5);
+        }
     }
     else if (PyObject_IsInstance(obj, s->str_types)) {
         if (PyErr_Occurred())
@@ -2250,7 +2275,7 @@ encoder_listencode_mapping(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (writeStr(writer, pywriter, s->object_start) < 0)
+    if (writeChar(writer, pywriter, s->object_start, '{') < 0)
         goto bail;
 
     int indented;
@@ -2330,7 +2355,7 @@ encoder_listencode_mapping(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (writeStr(writer, pywriter, s->object_end) < 0)
+    if (writeChar(writer, pywriter, s->object_end, '}') < 0)
         goto bail;
     return 0;
 
@@ -2449,7 +2474,7 @@ encoder_listencode_sequence(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (writeStr(writer, pywriter, s->array_start) < 0)
+    if (writeChar(writer, pywriter, s->array_start, '[') < 0)
         goto bail;
 
     int indented;
@@ -2503,7 +2528,7 @@ encoder_listencode_sequence(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (writeStr(writer, pywriter, s->array_end) < 0)
+    if (writeChar(writer, pywriter, s->array_end, ']') < 0)
         goto bail;
     Py_DECREF(s_fast);
     return 0;
