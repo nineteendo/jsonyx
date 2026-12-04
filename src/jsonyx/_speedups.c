@@ -1705,17 +1705,17 @@ encoder_encode_number(PyEncoderObject *s, PyObject *encoded)
         return NULL;
     }
 
-    if (PyUnicode_CompareWithASCIIString(encoded_lower, "nan") == 0)
+    if (PyUnicode_CompareWithASCIIString(normalized, "nan") == 0)
     {
         Py_SETREF(normalized, PyUnicode_FromStringAndSize("NaN", 3));
     }
-    else if (PyUnicode_CompareWithASCIIString(encoded_lower, "inf") == 0 ||
-             PyUnicode_CompareWithASCIIString(encoded_lower, "infinity") == 0)
+    else if (PyUnicode_CompareWithASCIIString(normalized, "inf") == 0 ||
+             PyUnicode_CompareWithASCIIString(normalized, "infinity") == 0)
     {
         Py_SETREF(normalized, PyUnicode_FromStringAndSize("Infinity", 8));
     }
-    else if (PyUnicode_CompareWithASCIIString(encoded_lower, "-inf") == 0 ||
-             PyUnicode_CompareWithASCIIString(encoded_lower, "-infinity") == 0)
+    else if (PyUnicode_CompareWithASCIIString(normalized, "-inf") == 0 ||
+             PyUnicode_CompareWithASCIIString(normalized, "-infinity") == 0)
     {
         Py_SETREF(normalized, PyUnicode_FromStringAndSize("-Infinity", 9));
     }
