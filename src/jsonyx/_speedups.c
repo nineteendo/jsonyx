@@ -82,6 +82,14 @@ typedef struct _PyEncoderObject {
     PyObject *item_separator;
     PyObject *key_separator;
     PyObject *long_item_separator;
+    PyObject *null_literal;
+    PyObject *true_literal;
+    PyObject *false_literal;
+    PyObject *string_delimiter;
+    PyObject *array_start;
+    PyObject *array_end;
+    PyObject *object_start;
+    PyObject *object_end;
     Py_ssize_t max_indent_level;
     int allow_nan_and_infinity;
     int allow_non_str_keys;
@@ -1355,6 +1363,9 @@ encoder_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
     PyObject *int_formatter, *int_types, *object_types, *array_types;
     PyObject *str_types;
     PyObject *end, *item_separator, *key_separator, *long_item_separator;
+    PyObject *null_literal = NULL, *true_literal = NULL, *false_literal = NULL;
+    PyObject *string_delimiter = NULL, *array_start = NULL, *array_end = NULL;
+    PyObject *object_start = NULL, *object_end = NULL;
     Py_ssize_t max_indent_level;
     int allow_nan_and_infinity, allow_non_str_keys, allow_surrogates;
     int check_circular, ensure_ascii, indent_leaves, quoted_keys, skipkeys;
@@ -1370,9 +1381,43 @@ encoder_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
         &skipkeys, &sort_keys, &trailing_comma))
         return NULL;
 
+    null_literal = PyUnicode_FromStringAndSize("null", 4);
+    if (null_literal == NULL) {
+        goto bail;
+    }
+    true_literal = PyUnicode_FromStringAndSize("true", 4);
+    if (true_literal == NULL) {
+        goto bail;
+    }
+    false_literal = PyUnicode_FromStringAndSize("false", 5);
+    if (false_literal == NULL) {
+        goto bail;
+    }
+    string_delimiter = PyUnicode_FromOrdinal('"');
+    if (string_delimiter == NULL) {
+        goto bail;
+    }
+    array_start = PyUnicode_FromOrdinal('[');
+    if (array_start == NULL) {
+        goto bail;
+    }
+    array_end = PyUnicode_FromOrdinal(']');
+    if (array_end == NULL) {
+        goto bail;
+    }
+    object_start = PyUnicode_FromOrdinal('{');
+    if (object_start == NULL) {
+        goto bail;
+    }
+    object_end = PyUnicode_FromOrdinal('}');
+    if (object_end == NULL) {
+        goto bail;
+    }
+
     s = (PyEncoderObject *)type->tp_alloc(type, 0);
-    if (s == NULL)
-        return NULL;
+    if (s == NULL) {
+        goto bail;
+    }
 
     s->array_types = Py_NewRef(array_types);
     s->bool_types = Py_NewRef(bool_types);
@@ -1388,6 +1433,14 @@ encoder_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
     s->item_separator = Py_NewRef(item_separator);
     s->key_separator = Py_NewRef(key_separator);
     s->long_item_separator = Py_NewRef(long_item_separator);
+    s->null_literal = null_literal;
+    s->true_literal = true_literal;
+    s->false_literal = false_literal;
+    s->string_delimiter = string_delimiter;
+    s->array_start = array_start;
+    s->array_end = array_end;
+    s->object_start = object_start;
+    s->object_end = object_end;
     s->max_indent_level = max_indent_level;
     s->allow_nan_and_infinity = allow_nan_and_infinity;
     s->allow_non_str_keys = allow_non_str_keys;
@@ -1400,6 +1453,17 @@ encoder_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
     s->sort_keys = sort_keys;
     s->trailing_comma = trailing_comma;
     return (PyObject *)s;
+
+bail:
+    Py_XDECREF(null_literal);
+    Py_XDECREF(true_literal);
+    Py_XDECREF(false_literal);
+    Py_XDECREF(string_delimiter);
+    Py_XDECREF(array_start);
+    Py_XDECREF(array_end);
+    Py_XDECREF(object_start);
+    Py_XDECREF(object_end);
+    return NULL;
 }
 
 
@@ -1492,23 +1556,6 @@ writeStr(_PyUnicodeWriter *writer, PyObject *pywriter, PyObject *str) {
         return _PyUnicodeWriter_WriteStr(writer, str);
     }
     PyObject *encoded = PyObject_CallOneArg(pywriter, str);
-    if (encoded == NULL) {
-        return -1;
-    }
-    Py_DECREF(encoded);
-    return 0;
-}
-
-static int
-writeChar(_PyUnicodeWriter *writer, PyObject *pywriter, Py_UCS4 ch) {
-    if (pywriter == Py_None) {
-        return _PyUnicodeWriter_WriteChar(writer, ch);
-    }
-    PyObject *encoded = PyUnicode_FromOrdinal(ch);
-    if (encoded == NULL) {
-        return -1;
-    }
-    Py_SETREF(encoded, PyObject_CallOneArg(pywriter, encoded));
     if (encoded == NULL) {
         return -1;
     }
@@ -1733,7 +1780,7 @@ encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *pyw
 {
     /* Return the JSON representation of a string */
     PyObject *encoded;
-    if (writeChar(writer, pywriter, '"') < 0) {
+    if (writeStr(writer, pywriter, s->string_delimiter) < 0) {
         return -1;
     }
     if (!s->ensure_ascii) {
@@ -1747,7 +1794,7 @@ encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *pyw
     if (_steal_accumulate(writer, pywriter, encoded) < 0) {
         return -1;
     }
-    return writeChar(writer, pywriter, '"');
+    return writeStr(writer, pywriter, s->string_delimiter);
 }
 
 static int
@@ -1767,13 +1814,13 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
         }
     }
     if (obj == Py_None) {
-      return writeASCIIString(writer, pywriter, "null", 4);
+      return writeStr(writer, pywriter, s->null_literal);
     }
     else if (obj == Py_True) {
-        return writeASCIIString(writer, pywriter, "true", 4);
+        return writeStr(writer, pywriter, s->true_literal);
     }
     else if (obj == Py_False) {
-        return writeASCIIString(writer, pywriter, "false", 5);
+        return writeStr(writer, pywriter, s->false_literal);
     }
     else if (PyUnicode_Check(obj)) {
         PyObject *encoded;
@@ -1838,12 +1885,7 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
         if (rv == -1) {
             return -1;
         }
-        else if (rv) {
-            return writeASCIIString(writer, pywriter, "true", 4);
-        }
-        else {
-            return writeASCIIString(writer, pywriter, "false", 5);
-        }
+        return writeStr(writer, pywriter, rv ? s->true_literal : s->false_literal);
     }
     else if (PyObject_IsInstance(obj, s->str_types)) {
         if (PyErr_Occurred())
@@ -1932,13 +1974,16 @@ encoder_encode_key_value(PyEncoderObject *s, PyObject *markers,
     }
     else {
         if (key == Py_None) {
-            encoded = PyUnicode_FromStringAndSize("null", 4);
+            // null_literal is a borrowed reference, while encoded is a strong one
+            encoded = Py_NewRef(s->null_literal);
         }
         else if (key == Py_True) {
-            encoded = PyUnicode_FromStringAndSize("true", 4);
+            // true_literal is a borrowed reference, while encoded is a strong one
+            encoded = Py_NewRef(s->true_literal);
         }
         else if (key == Py_False) {
-            encoded = PyUnicode_FromStringAndSize("false", 5);
+            // false_literal is a borrowed reference, while encoded is a strong one
+            encoded = Py_NewRef(s->false_literal);
         }
         else if (PyLong_Check(key)) {
             if (PyLong_CheckExact(key) && s->int_formatter == (PyObject *)&PyUnicode_Type) {
@@ -1963,12 +2008,8 @@ encoder_encode_key_value(PyEncoderObject *s, PyObject *markers,
             if (rv == -1) {
                 return -1;
             }
-            else if (rv) {
-                encoded = PyUnicode_FromStringAndSize("true", 4);
-            }
-            else {
-                encoded = PyUnicode_FromStringAndSize("false", 5);
-            }
+            // true_literal and false_literal are borrowed references, while encoded is a strong one
+            encoded = Py_NewRef(rv ? s->true_literal : s->false_literal);
         }
         else if (PyObject_IsInstance(key, s->int_types))
         {
@@ -2208,7 +2249,7 @@ encoder_listencode_mapping(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (writeChar(writer, pywriter, '{') < 0)
+    if (writeStr(writer, pywriter, s->object_start) < 0)
         goto bail;
 
     int indented;
@@ -2288,7 +2329,7 @@ encoder_listencode_mapping(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (writeChar(writer, pywriter, '}') < 0)
+    if (writeStr(writer, pywriter, s->object_end) < 0)
         goto bail;
     return 0;
 
@@ -2407,7 +2448,7 @@ encoder_listencode_sequence(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (writeChar(writer, pywriter, '[') < 0)
+    if (writeStr(writer, pywriter, s->array_start) < 0)
         goto bail;
 
     int indented;
@@ -2461,7 +2502,7 @@ encoder_listencode_sequence(PyEncoderObject *s, PyObject *markers,
         }
     }
 
-    if (writeChar(writer, pywriter, ']') < 0)
+    if (writeStr(writer, pywriter, s->array_end) < 0)
         goto bail;
     Py_DECREF(s_fast);
     return 0;
@@ -2505,6 +2546,14 @@ encoder_traverse(PyObject *op, visitproc visit, void *arg)
     Py_VISIT(self->item_separator);
     Py_VISIT(self->key_separator);
     Py_VISIT(self->long_item_separator);
+    Py_VISIT(self->null_literal);
+    Py_VISIT(self->true_literal);
+    Py_VISIT(self->false_literal);
+    Py_VISIT(self->string_delimiter);
+    Py_VISIT(self->array_start);
+    Py_VISIT(self->array_end);
+    Py_VISIT(self->object_start);
+    Py_VISIT(self->object_end);
     return 0;
 }
 
@@ -2527,6 +2576,14 @@ encoder_clear(PyObject *op)
     Py_CLEAR(self->item_separator);
     Py_CLEAR(self->key_separator);
     Py_CLEAR(self->long_item_separator);
+    Py_CLEAR(self->null_literal);
+    Py_CLEAR(self->true_literal);
+    Py_CLEAR(self->false_literal);
+    Py_CLEAR(self->string_delimiter);
+    Py_CLEAR(self->array_start);
+    Py_CLEAR(self->array_end);
+    Py_CLEAR(self->object_start);
+    Py_CLEAR(self->object_end);
     return 0;
 }
 
