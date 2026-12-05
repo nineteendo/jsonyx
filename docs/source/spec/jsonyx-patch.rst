@@ -88,7 +88,10 @@ Fields:
     - **expr** (:ref:`string`) - an :ref:`expression <expression>`.
     - **count** (:ref:`number` | :ref:`null <null>`, default: :json:`null`) -
       the expected number of matches.
-    - **msg** (:ref:`string`, optional): an error message
+    - **msg** (:ref:`string`, optional) - an error message
+
+Raises:
+    - :exc:`AssertionError` - when the assertion failed
 
 Example:
     Input:
@@ -171,6 +174,9 @@ Fields:
     - **to** (:ref:`string`, default: :json:`"@"`) - the
       :ref:`relative path <relative_path>` to the target value.
 
+Raises:
+    - :exc:`ValueError` - when trying to insert at the current object
+
 Example:
     Input:
 
@@ -204,6 +210,9 @@ Fields:
     - **op** (:ref:`string`) - the operation to perform. Must be :json:`"del"`.
     - **path** (:ref:`string`) - the :ref:`absolute path <absolute_path>` to
       the item.
+
+Raises:
+    - :exc:`ValueError` - when trying to delete the root
 
 Example:
     Input:
@@ -289,6 +298,9 @@ Fields:
       the index in the array.
     - **value** (:ref:`any <any>`) - a value.
 
+Raises:
+    - :exc:`ValueError` - when trying to insert at the root
+
 Example:
     Input:
 
@@ -339,6 +351,9 @@ Fields:
       :ref:`relative path <relative_path>` to the source value.
     - **to** (:ref:`string`, default: :json:`"@"`) - the
       :ref:`relative path <relative_path>` to the target value.
+
+Raises:
+    - :exc:`ValueError` - when trying to move or insert at the current object
 
 Example:
     Input:
