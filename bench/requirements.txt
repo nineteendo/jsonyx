@@ -1,4 +1,4 @@
-fastsimdjson==2.1.0
+fastsimdjson==2.1.1
 msgspec==0.23.0
 orjson==3.13.0
 python-rapidjson==1.26

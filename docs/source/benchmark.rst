@@ -255,8 +255,8 @@ Encoding JSON
             non-empty dictionary   14.17x  4.75x        1.04x   1.21x      1.00x     20.56 ns
             ====================== ====== ====== ============ ======= ========== ============
 
-Incremental JSON Encoding
--------------------------
+Encoding JSON Incrementally
+---------------------------
 
 .. versionadded:: 2.7
 
@@ -269,7 +269,7 @@ Incremental JSON Encoding
         ====================== ====== ====== ============ ========= ============
         case                     json jsonyx fastsimdjson rapidjson fastest time
         ====================== ====== ====== ============ ========= ============
-        7-bit character         5.21x  1.03x [#a2]_ 1.00x     3.13x      0.71 ns
+        7-bit character         5.21x  1.03x        1.00x     3.13x      0.71 ns
         8-bit character         7.10x  1.00x        1.40x    13.22x      0.50 ns
         11-bit character        5.53x  1.60x        1.00x     8.95x      0.78 ns
         16-bit character        5.49x  1.58x        1.00x    12.40x      0.78 ns
@@ -311,7 +311,7 @@ Incremental JSON Encoding
             ====================== ====== ====== ============ ========= ============
             case                     json jsonyx fastsimdjson rapidjson fastest time
             ====================== ====== ====== ============ ========= ============
-            7-bit character         5.02x  1.00x [#b2]_ 1.02x     2.95x      0.74 ns
+            7-bit character         5.02x  1.00x        1.02x     2.95x      0.74 ns
             8-bit character         6.50x  1.00x        1.41x    13.80x      0.50 ns
             11-bit character        4.93x  1.59x        1.00x     9.61x      0.78 ns
             16-bit character        4.88x  1.58x        1.00x    14.55x      0.78 ns
@@ -351,7 +351,7 @@ Incremental JSON Encoding
             ====================== ====== ====== ============ ========= ============
             case                     json jsonyx fastsimdjson rapidjson fastest time
             ====================== ====== ====== ============ ========= ============
-            7-bit character         5.37x  1.00x [#c2]_ 1.02x     2.55x      0.74 ns
+            7-bit character         5.37x  1.00x        1.02x     2.55x      0.74 ns
             8-bit character         7.02x  1.00x        1.42x    13.53x      0.50 ns
             11-bit character        6.27x  1.87x        1.00x     9.05x      0.78 ns
             16-bit character        5.46x  1.87x        1.00x    16.08x      0.78 ns
@@ -391,7 +391,7 @@ Incremental JSON Encoding
             ====================== ====== ====== ============ ========= ============
             case                     json jsonyx fastsimdjson rapidjson fastest time
             ====================== ====== ====== ============ ========= ============
-            7-bit character         2.88x  1.00x [#d2]_ 1.03x     2.43x      0.74 ns
+            7-bit character         2.88x  1.00x        1.03x     2.43x      0.74 ns
             8-bit character         4.05x  1.00x        1.41x    14.07x      0.50 ns
             11-bit character        4.87x  1.87x        1.00x     9.38x      0.78 ns
             16-bit character        4.91x  1.89x        1.00x    15.93x      0.78 ns
@@ -431,7 +431,7 @@ Incremental JSON Encoding
             ====================== ====== ====== ============ ========= ============
             case                     json jsonyx fastsimdjson rapidjson fastest time
             ====================== ====== ====== ============ ========= ============
-            7-bit character         5.97x  1.00x [#e2]_ 1.02x     2.44x      0.74 ns
+            7-bit character         5.97x  1.00x        1.02x     2.44x      0.74 ns
             8-bit character         7.91x  1.00x        1.37x    13.16x      0.50 ns
             11-bit character        5.51x  1.58x        1.00x     9.09x      0.78 ns
             16-bit character        5.49x  1.58x        1.00x    15.64x      0.78 ns
@@ -471,7 +471,7 @@ Incremental JSON Encoding
             ====================== ====== ====== ============ ========= ============
             case                     json jsonyx fastsimdjson rapidjson fastest time
             ====================== ====== ====== ============ ========= ============
-            7-bit character         5.06x  1.58x [#f2]_ 1.00x     2.37x      0.80 ns
+            7-bit character         5.06x  1.58x        1.00x     2.37x      0.80 ns
             8-bit character         6.24x  1.39x        1.00x    10.93x      0.74 ns
             11-bit character        4.73x  1.63x        1.00x     9.13x      0.78 ns
             16-bit character        4.25x  1.58x        1.00x    15.95x      0.78 ns
@@ -546,14 +546,14 @@ Decoding JSON
         scientific float        2.66x  2.22x        1.09x          1.15x        1.00x     41.37 ns
         minimum float           8.61x  8.19x        1.00x          1.11x        1.10x     47.57 ns
         <minimum float         12.28x 11.89x        1.00x          1.08x        1.07x     47.54 ns
-        maximum float           7.81x  7.62x        1.00x [#a3]_ 179.01x        1.28x     56.60 ns
-        >maximum float          1.03x  1.00x [#a4]_ 1.02x     [#a5]_ DNF   [#a5]_ DNF    667.91 ns
+        maximum float           7.81x  7.62x        1.00x [#a2]_ 179.01x        1.28x     56.60 ns
+        >maximum float          1.03x  1.00x [#a3]_ 1.02x     [#a4]_ DNF   [#a4]_ DNF    667.91 ns
         32-bit (+) integer      5.86x  3.25x        1.39x          1.60x        1.00x     10.89 ns
         32-bit (-) integer      4.53x  2.52x        1.00x          1.18x        1.11x     15.18 ns
         64-bit (+) integer      2.36x  1.52x        1.00x          1.08x        1.06x     50.14 ns
         64-bit (-) integer      2.42x  1.52x        1.00x          1.10x        1.09x     50.42 ns
-        >64-bit (+) integer     1.43x  1.14x        1.00x          1.24x [#a6]_ 0.64x    112.55 ns
-        >64-bit (-) integer     1.46x  1.17x        1.00x          1.23x [#a6]_ 0.65x    111.17 ns
+        >64-bit (+) integer     1.43x  1.14x        1.00x          1.24x [#a5]_ 0.64x    112.55 ns
+        >64-bit (-) integer     1.46x  1.17x        1.00x          1.23x [#a5]_ 0.65x    111.17 ns
         empty list              1.24x  1.31x        1.02x          1.10x        1.00x     61.84 ns
         empty dictionary        1.10x  1.27x        1.03x          1.13x        1.00x     65.85 ns
         ====================== ====== ====== ============ ============== ============ ============
@@ -599,14 +599,14 @@ Decoding JSON
             scientific float        2.62x  2.15x        1.08x          1.09x        1.00x     42.64 ns
             minimum float           9.87x  9.34x        1.00x          1.09x        1.11x     48.01 ns
             <minimum float         14.52x 14.02x        1.00x          1.07x        1.07x     47.98 ns
-            maximum float           8.92x  8.46x        1.00x [#b3]_ 170.40x        1.29x     56.03 ns
-            >maximum float          1.02x  1.00x [#b4]_ 1.02x     [#b5]_ DNF   [#b5]_ DNF    752.25 ns
+            maximum float           8.92x  8.46x        1.00x [#b2]_ 170.40x        1.29x     56.03 ns
+            >maximum float          1.02x  1.00x [#b3]_ 1.02x     [#b4]_ DNF   [#b4]_ DNF    752.25 ns
             32-bit (+) integer      5.58x  3.18x        1.36x          1.73x        1.00x     11.38 ns
             32-bit (-) integer      4.27x  2.39x        1.00x          1.26x        1.05x     15.52 ns
             64-bit (+) integer      2.31x  1.57x        1.00x          1.14x        1.18x     47.64 ns
             64-bit (-) integer      2.15x  1.38x        1.00x          1.12x        1.05x     54.71 ns
-            >64-bit (+) integer     1.22x  1.14x        1.00x          1.28x [#b6]_ 0.51x    121.78 ns
-            >64-bit (-) integer     1.38x  1.16x        1.00x          1.29x [#b6]_ 0.65x    112.24 ns
+            >64-bit (+) integer     1.22x  1.14x        1.00x          1.28x [#b5]_ 0.51x    121.78 ns
+            >64-bit (-) integer     1.38x  1.16x        1.00x          1.29x [#b5]_ 0.65x    112.24 ns
             empty list              1.25x  1.26x        1.00x          1.11x        1.00x     62.61 ns
             empty dictionary        1.22x  1.26x        1.02x          1.11x        1.00x     65.08 ns
             ====================== ====== ====== ============ ============== ============ ============
@@ -650,14 +650,14 @@ Decoding JSON
             scientific float        2.43x  2.14x        1.03x          1.04x        1.00x     42.68 ns
             minimum float           8.90x  8.55x        1.00x          1.09x        1.14x     46.20 ns
             <minimum float         13.03x 12.48x        1.00x          1.08x        1.10x     45.73 ns
-            maximum float           8.38x  8.21x        1.00x [#c3]_ 181.78x        1.40x     52.40 ns
-            >maximum float          1.04x  1.00x [#c4]_ 1.01x     [#c5]_ DNF   [#c5]_ DNF    651.09 ns
+            maximum float           8.38x  8.21x        1.00x [#c2]_ 181.78x        1.40x     52.40 ns
+            >maximum float          1.04x  1.00x [#c3]_ 1.01x     [#c4]_ DNF   [#c4]_ DNF    651.09 ns
             32-bit (+) integer      5.83x  2.90x        1.31x          1.56x        1.00x     11.32 ns
             32-bit (-) integer      4.74x  2.48x        1.00x          1.25x        1.12x     14.80 ns
             64-bit (+) integer      2.22x  1.51x        1.00x          1.08x        1.07x     48.76 ns
             64-bit (-) integer      2.25x  1.56x        1.00x          1.14x        1.09x     49.14 ns
-            >64-bit (+) integer     1.31x  1.10x        1.00x          1.17x [#c6]_ 0.64x    115.80 ns
-            >64-bit (-) integer     1.34x  1.13x        1.00x          1.18x [#c6]_ 0.63x    113.41 ns
+            >64-bit (+) integer     1.31x  1.10x        1.00x          1.17x [#c5]_ 0.64x    115.80 ns
+            >64-bit (-) integer     1.34x  1.13x        1.00x          1.18x [#c5]_ 0.63x    113.41 ns
             empty list              1.18x  1.27x        1.01x          1.07x        1.00x     63.16 ns
             empty dictionary        1.20x  1.24x        1.04x          1.10x        1.00x     63.13 ns
             ====================== ====== ====== ============ ============== ============ ============
@@ -701,14 +701,14 @@ Decoding JSON
             scientific float        2.67x  2.21x        1.04x          1.11x        1.00x     41.69 ns
             minimum float           8.86x  8.55x        1.00x          1.10x        1.11x     46.29 ns
             <minimum float         13.30x 12.93x        1.00x          1.15x        1.11x     45.10 ns
-            maximum float           8.35x  8.24x        1.00x [#d3]_ 181.12x        1.40x     52.76 ns
-            >maximum float          1.01x  1.00x [#d4]_ 1.03x     [#d5]_ DNF   [#d5]_ DNF    664.31 ns
+            maximum float           8.35x  8.24x        1.00x [#d2]_ 181.12x        1.40x     52.76 ns
+            >maximum float          1.01x  1.00x [#d3]_ 1.03x     [#d4]_ DNF   [#d4]_ DNF    664.31 ns
             32-bit (+) integer      6.17x  3.10x        1.36x          1.64x        1.00x     10.80 ns
             32-bit (-) integer      4.81x  2.61x        1.00x          1.16x        1.10x     14.71 ns
             64-bit (+) integer      2.26x  1.53x        1.00x          1.07x        1.08x     48.97 ns
             64-bit (-) integer      2.37x  1.55x        1.00x          1.08x        1.09x     49.16 ns
-            >64-bit (+) integer     1.37x  1.09x        1.00x          1.18x [#d6]_ 0.64x    113.97 ns
-            >64-bit (-) integer     1.40x  1.13x        1.00x          1.20x [#d6]_ 0.66x    110.84 ns
+            >64-bit (+) integer     1.37x  1.09x        1.00x          1.18x [#d5]_ 0.64x    113.97 ns
+            >64-bit (-) integer     1.40x  1.13x        1.00x          1.20x [#d5]_ 0.66x    110.84 ns
             empty list              1.23x  1.28x        1.02x          1.10x        1.00x     62.43 ns
             empty dictionary        1.25x  1.29x        1.04x          1.15x        1.00x     62.20 ns
             ====================== ====== ====== ============ ============== ============ ============
@@ -752,14 +752,14 @@ Decoding JSON
             scientific float        2.65x  2.22x        1.01x          1.14x        1.00x     38.75 ns
             minimum float          10.10x  9.66x        1.00x          1.10x        1.14x     43.03 ns
             <minimum float         15.70x 15.30x        1.00x          1.16x        1.14x     41.78 ns
-            maximum float           9.35x  9.14x        1.00x [#e3]_ 193.09x        1.45x     49.39 ns
-            >maximum float          1.02x  1.00x [#e4]_ 1.02x     [#e5]_ DNF   [#e5]_ DNF    723.01 ns
+            maximum float           9.35x  9.14x        1.00x [#e2]_ 193.09x        1.45x     49.39 ns
+            >maximum float          1.02x  1.00x [#e3]_ 1.02x     [#e4]_ DNF   [#e4]_ DNF    723.01 ns
             32-bit (+) integer      5.43x  2.93x        1.47x          1.43x        1.00x     11.89 ns
             32-bit (-) integer      3.76x  2.08x        1.00x          1.04x        1.04x     17.56 ns
             64-bit (+) integer      2.41x  1.44x        1.00x          1.06x        1.10x     47.07 ns
             64-bit (-) integer      2.39x  1.57x        1.00x          1.09x        1.16x     47.08 ns
-            >64-bit (+) integer     1.27x  1.11x        1.00x          1.17x [#e6]_ 0.56x    122.30 ns
-            >64-bit (-) integer     1.30x  1.15x        1.00x          1.20x [#e6]_ 0.57x    119.68 ns
+            >64-bit (+) integer     1.27x  1.11x        1.00x          1.17x [#e5]_ 0.56x    122.30 ns
+            >64-bit (-) integer     1.30x  1.15x        1.00x          1.20x [#e5]_ 0.57x    119.68 ns
             empty list              1.27x  1.40x        1.00x          1.07x        1.01x     55.61 ns
             empty dictionary        1.22x  1.37x        1.01x          1.11x        1.00x     55.96 ns
             ====================== ====== ====== ============ ============== ============ ============
@@ -803,14 +803,14 @@ Decoding JSON
             scientific float        2.58x  2.10x        1.03x          1.22x        1.00x     36.41 ns
             minimum float           9.38x  8.91x        1.00x          1.20x        1.14x     40.85 ns
             <minimum float         13.67x 13.21x        1.00x          1.20x        1.12x     41.07 ns
-            maximum float           8.41x  7.55x        1.00x [#f3]_ 197.62x        1.44x     48.25 ns
-            >maximum float          1.07x  1.00x [#f4]_ 1.07x     [#f5]_ DNF   [#f5]_ DNF    592.53 ns
+            maximum float           8.41x  7.55x        1.00x [#f2]_ 197.62x        1.44x     48.25 ns
+            >maximum float          1.07x  1.00x [#f3]_ 1.07x     [#f4]_ DNF   [#f4]_ DNF    592.53 ns
             32-bit (+) integer      5.35x  2.73x        1.35x          1.55x        1.00x     11.77 ns
             32-bit (-) integer      4.00x  2.22x        1.00x          1.21x        1.11x     15.82 ns
             64-bit (+) integer      2.40x  1.50x        1.00x          1.08x        1.15x     44.20 ns
             64-bit (-) integer      2.46x  1.53x        1.00x          1.17x        1.15x     44.27 ns
-            >64-bit (+) integer     1.34x  1.11x        1.00x          1.19x [#f6]_ 0.56x    118.55 ns
-            >64-bit (-) integer     1.37x  1.14x        1.00x          1.19x [#f6]_ 0.57x    115.90 ns
+            >64-bit (+) integer     1.34x  1.11x        1.00x          1.19x [#f5]_ 0.56x    118.55 ns
+            >64-bit (-) integer     1.37x  1.14x        1.00x          1.19x [#f5]_ 0.57x    115.90 ns
             empty list              1.21x  1.42x        1.00x          1.07x        1.00x     55.72 ns
             empty dictionary        1.24x  1.41x        1.00x          1.07x        1.00x     53.57 ns
             ====================== ====== ====== ============ ============== ============ ============
@@ -828,55 +828,49 @@ Decoding JSON
 .. tab:: Python 3.15.2
 
     .. [#a1] integer exceeds 64-bit range
-    .. [#a2] see :issue:`simdjson/fastpysimdjson#22`
-    .. [#a3] see :issue:`msgspec/msgspec#1403`
-    .. [#a4] overflow, reparsed with :mod:`json`
-    .. [#a5] overflow
-    .. [#a6] converted to a float
+    .. [#a2] see :issue:`msgspec/msgspec#1403`
+    .. [#a3] overflow, reparsed with :mod:`json`
+    .. [#a4] overflow
+    .. [#a5] converted to a float
 
 .. only:: not latex
 
     .. tab:: Python 3.14.8
 
         .. [#b1] integer exceeds 64-bit range
-        .. [#b2] see :issue:`simdjson/fastpysimdjson#22`
-        .. [#b3] see :issue:`msgspec/msgspec#1403`
-        .. [#b4] overflow, reparsed with :mod:`json`
-        .. [#b5] overflow
-        .. [#b6] converted to a float
+        .. [#b2] see :issue:`msgspec/msgspec#1403`
+        .. [#b3] overflow, reparsed with :mod:`json`
+        .. [#b4] overflow
+        .. [#b5] converted to a float
 
     .. tab:: Python 3.13.16
 
         .. [#c1] integer exceeds 64-bit range
-        .. [#c2] see :issue:`simdjson/fastpysimdjson#22`
-        .. [#c3] see :issue:`msgspec/msgspec#1403`
-        .. [#c4] overflow, reparsed with :mod:`json`
-        .. [#c5] overflow
-        .. [#c6] converted to a float
+        .. [#c2] see :issue:`msgspec/msgspec#1403`
+        .. [#c3] overflow, reparsed with :mod:`json`
+        .. [#c4] overflow
+        .. [#c5] converted to a float
 
     .. tab:: Python 3.12.15
 
         .. [#d1] integer exceeds 64-bit range
-        .. [#d2] see :issue:`simdjson/fastpysimdjson#22`
-        .. [#d3] see :issue:`msgspec/msgspec#1403`
-        .. [#d4] overflow, reparsed with :mod:`json`
-        .. [#d5] overflow
-        .. [#d6] converted to a float
+        .. [#d2] see :issue:`msgspec/msgspec#1403`
+        .. [#d3] overflow, reparsed with :mod:`json`
+        .. [#d4] overflow
+        .. [#d5] converted to a float
 
     .. tab:: Python 3.11.17
 
         .. [#e1] integer exceeds 64-bit range
-        .. [#e2] see :issue:`simdjson/fastpysimdjson#22`
-        .. [#e3] see :issue:`msgspec/msgspec#1403`
-        .. [#e4] overflow, reparsed with :mod:`json`
-        .. [#e5] overflow
-        .. [#e6] converted to a float
+        .. [#e2] see :issue:`msgspec/msgspec#1403`
+        .. [#e3] overflow, reparsed with :mod:`json`
+        .. [#e4] overflow
+        .. [#e5] converted to a float
 
     .. tab:: Python 3.10.22
 
         .. [#f1] integer exceeds 64-bit range
-        .. [#f2] see :issue:`simdjson/fastpysimdjson#22`
-        .. [#f3] see :issue:`msgspec/msgspec#1403`
-        .. [#f4] overflow, reparsed with :mod:`json`
-        .. [#f5] overflow
-        .. [#f6] converted to a float
+        .. [#f2] see :issue:`msgspec/msgspec#1403`
+        .. [#f3] overflow, reparsed with :mod:`json`
+        .. [#f4] overflow
+        .. [#f5] converted to a float
