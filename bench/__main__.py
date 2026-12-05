@@ -12,7 +12,6 @@ from timeit import timeit
 from typing import TYPE_CHECKING, Any
 
 import fastsimdjson  # type: ignore[import-not-found]
-import orjson
 import rapidjson
 import rjson
 from tabulate import tabulate  # type: ignore[import-untyped]
@@ -202,8 +201,6 @@ _ENCODE_FUNCS: dict[str, _Func] = {
     # pylint: disable-next=I1101
     "fastsimdjson": fastsimdjson.dumpb,
     # pylint: disable-next=E1101
-    "orjson": orjson.dumps,
-    # pylint: disable-next=E1101
     "rjson": rjson.dumps,
 }
 _STREAM_FUNCS: dict[str, _Func] = {
@@ -227,8 +224,6 @@ _DECODE_FUNCS: dict[str, _Func] = {
     "pyjsonyx": pyjsonyx.Decoder().loads,
     # pylint: disable-next=I1101
     "fastsimdjson": _make_loadb(fastsimdjson.loads, {"utf-8", "utf-8-sig"}),
-    # pylint: disable-next=E1101
-    "orjson": _make_loadb(orjson.loads, {"utf-8"}),
     # pylint: disable-next=E1101
     "rjson": _make_loadb(rjson.loads, {"utf-8"}),
 }
