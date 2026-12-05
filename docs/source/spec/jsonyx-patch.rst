@@ -91,7 +91,7 @@ Fields:
     - **msg** (:ref:`string`, optional) - an error message
 
 Raises:
-    - :exc:`AssertionError` - when the assertion failed
+    - :exc:`AssertionError` - when the assertion fails
 
 Example:
     Input:
@@ -147,7 +147,7 @@ Example:
 copy
 ^^^^
 
-Copy a value.
+Copy an item/slice of an array, a property of an object or the root.
 
 .. versionchanged:: 2.5 Made :json:`"set"` the default paste mode.
 
@@ -163,7 +163,8 @@ Fields:
         source array.
       - :json:`"insert"` - insert the source value at the specified index in
         the target array. In this mode, the :json:`"to"` field is required.
-      - :json:`"set"` - replace the target value with the source value.
+      - :json:`"set"` - replace an item/slice of the target array, a property
+        of the target object or the current object with the source value.
       - :json:`"update"` - update the target object with the properties of the
         source object, overwriting existing properties.
 
@@ -204,12 +205,12 @@ Example:
 del
 ^^^
 
-Delete an item from an array or a property from an object.
+Delete an item/slice from an array or a property from an object.
 
 Fields:
     - **op** (:ref:`string`) - the operation to perform. Must be :json:`"del"`.
     - **path** (:ref:`string`) - the :ref:`absolute path <absolute_path>` to
-      the item.
+      the item/slice or property.
 
 Raises:
     - :exc:`ValueError` - when trying to delete the root
@@ -234,6 +235,16 @@ Example:
         .. code-block:: json
 
             {"op": "del", "path": "$[1]"}
+
+    .. tab:: Slice
+
+        .. only:: latex
+
+            Patch - slice:
+
+        .. code-block:: json
+
+            {"op": "del", "path": "$[1:2]"}
 
     .. tab:: Filter
 
@@ -325,7 +336,7 @@ Example:
 move
 ^^^^
 
-Move a value.
+Move an item/slice of an array or a property of an object.
 
 .. versionchanged:: 2.5 Made :json:`"set"` the default paste mode.
 
@@ -341,8 +352,9 @@ Fields:
         source array.
       - :json:`"insert"` - insert the source value at the specified index in
         the target array. In this mode, the :json:`"to"` field is required.
-      - :json:`"set"` - replace the target value with the source value.
-      - :json:`"update"` - update the target object with the items of the
+      - :json:`"set"` - replace an item/slice of the target array, a property
+        of the target object or the current object with the source value.
+      - :json:`"update"` - update the target object with the properties of the
         source object, overwriting existing properties.
 
     - **path** (:ref:`string`, default: :json:`"$"`) - the
@@ -410,12 +422,12 @@ Example:
 set
 ^^^
 
-Replace an item of an array, a property of an object or the root.
+Replace an item/slice of an array, a property of an object or the root.
 
 Fields:
     - **op** (:ref:`string`) - the operation to perform. Must be :json:`"set"`.
     - **path** (:ref:`string`, default: :json:`"$"`) - the
-      :ref:`absolute path <absolute_path>` to the value.
+      :ref:`absolute path <absolute_path>` to the item/slice, property or root.
     - **value** (:ref:`any <any>`) - a value.
 
 Example:
@@ -476,7 +488,7 @@ swap
 
 Swap two values.
 
-.. versionadded:: 2.6.
+.. versionadded:: 2.6
 
 Fields:
     - **op** (:ref:`string`) - the operation to perform. Must be
