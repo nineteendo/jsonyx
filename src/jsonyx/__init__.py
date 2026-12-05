@@ -144,7 +144,7 @@ def read(
         ...     filename = join(tmpdir, "file.json")
         ...     with open(filename, "w", encoding="utf-8") as fp:
         ...         _ = fp.write('["filesystem API"]')
-        ...     json.load(filename)
+        ...     json.read(filename)
         ...
         ['filesystem API']
 

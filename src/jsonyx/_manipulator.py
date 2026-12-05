@@ -825,7 +825,7 @@ class Manipulator:
 
             >>> import jsonyx as json
             >>> manipulator = json.Manipulator()
-            >>> manipulator..load_query_value("'foo''bar'")
+            >>> manipulator.load_query_value("'foo''bar'")
             "foo'bar"
 
         """
