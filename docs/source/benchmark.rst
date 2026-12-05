@@ -3,6 +3,10 @@ Benchmark (Dec 4, 2026)
 
 Benchmark code: https://github.com/nineteendo/jsonyx/blob/main/bench/__main__.py
 
+Each time is relative to the fastest, and the fastest time is per character for
+strings, and per item for lists of the other values (size is tuned to take at 
+least 0.04 seconds to process).
+
 For performance-critical applications, we recommend using:
 
 - :pypi:`fastsimdjson`, :pypi:`orjson` or :pypi:`msgspec` for JSON encoding and
