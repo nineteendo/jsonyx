@@ -3,9 +3,10 @@ Benchmark (Dec 5, 2026)
 
 Benchmark code: https://github.com/nineteendo/jsonyx/blob/main/bench/__main__.py
 
-Each time is relative to the fastest, and the fastest time is per character for
-strings, and per item for lists of the other values (size is tuned to take at 
-least 0.04 seconds to process).
+Each time is relative to the fastest implementation for that case (1.00x being
+the fastest). Times are normalized per character for strings and per item for
+other values. Input sizes are automatically tuned to ensure that each benchmark
+takes at least 0.04 seconds to run.
 
 For performance-critical applications, we recommend using:
 
@@ -603,7 +604,7 @@ Decoding JSON
             minimum float          11.01x  9.84x        1.20x      1.00x     46.48 ns
             <minimum float         19.01x 17.93x        1.01x      1.00x     46.31 ns
             maximum float           9.10x  8.76x        1.00x      1.02x     54.29 ns
-            >maximum float          1.01x  1.00x [#a2]_ 1.01x [#a3]_ DNF    748.22 ns
+            >maximum float          1.01x  1.00x [#b2]_ 1.01x [#b3]_ DNF    748.22 ns
             32-bit (+) integer      4.29x  2.43x        1.03x      1.00x     14.85 ns
             32-bit (-) integer      4.41x  2.46x        1.00x      1.00x     15.27 ns
             64-bit (+) integer      2.32x  1.54x        1.00x      1.00x     47.15 ns
@@ -654,7 +655,7 @@ Decoding JSON
             minimum float           9.27x  8.91x        1.00x      1.02x     44.28 ns
             <minimum float         13.58x 13.25x        1.00x      1.04x     44.35 ns
             maximum float           8.37x  8.19x        1.00x      1.02x     52.47 ns
-            >maximum float          1.02x  1.00x [#a2]_ 1.02x [#a3]_ DNF    648.55 ns
+            >maximum float          1.02x  1.00x [#c2]_ 1.02x [#c3]_ DNF    648.55 ns
             32-bit (+) integer      4.89x  2.32x        1.08x      1.00x     13.71 ns
             32-bit (-) integer      4.47x  2.37x        1.07x      1.00x     16.49 ns
             64-bit (+) integer      2.48x  1.68x        1.13x      1.00x     46.20 ns
@@ -705,7 +706,7 @@ Decoding JSON
             minimum float           9.21x  8.84x        1.00x      1.07x     44.55 ns
             <minimum float         13.46x 13.18x        1.00x      1.08x     44.13 ns
             maximum float           8.62x  8.49x        1.00x      1.05x     51.11 ns
-            >maximum float          1.01x  1.00x [#a2]_ 1.02x [#a3]_ DNF    661.12 ns
+            >maximum float          1.01x  1.00x [#d2]_ 1.02x [#d3]_ DNF    661.12 ns
             32-bit (+) integer      4.68x  2.29x        1.01x      1.00x     14.66 ns
             32-bit (-) integer      5.48x  2.84x        1.16x      1.00x     12.72 ns
             64-bit (+) integer      2.33x  1.53x        1.02x      1.00x     47.15 ns
@@ -756,7 +757,7 @@ Decoding JSON
             minimum float          10.58x 10.13x        1.00x      1.01x     41.11 ns
             <minimum float         16.15x 15.68x        1.00x      1.02x     40.58 ns
             maximum float           9.63x  9.31x        1.00x      1.01x     48.33 ns
-            >maximum float          1.02x  1.00x [#a2]_ 1.02x [#a3]_ DNF    716.57 ns
+            >maximum float          1.02x  1.00x [#e2]_ 1.02x [#e3]_ DNF    716.57 ns
             32-bit (+) integer      4.77x  2.40x        1.28x      1.00x     13.99 ns
             32-bit (-) integer      4.67x  2.57x        1.26x      1.00x     14.22 ns
             64-bit (+) integer      2.52x  1.52x        1.00x      1.00x     44.38 ns
@@ -807,7 +808,7 @@ Decoding JSON
             minimum float           9.41x  8.96x        1.01x      1.00x     40.63 ns
             <minimum float         13.98x 13.51x        1.00x      1.07x     40.29 ns
             maximum float           8.58x  7.60x        1.00x      1.00x     47.61 ns
-            >maximum float          1.06x  1.00x [#a2]_ 1.07x [#a3]_ DNF    596.18 ns
+            >maximum float          1.06x  1.00x [#f2]_ 1.07x [#f3]_ DNF    596.18 ns
             32-bit (+) integer      3.86x  2.10x        1.00x      1.02x     15.82 ns
             32-bit (-) integer      5.60x  2.70x        1.12x      1.00x     14.20 ns
             64-bit (+) integer      2.53x  1.57x        1.04x      1.00x     42.20 ns
