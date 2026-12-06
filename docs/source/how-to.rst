@@ -154,10 +154,7 @@ Decoding arbitrary objects
 ...         return obj_to_type_hooks[obj["__type__"]](obj)
 ...     return obj
 ... 
->>> def obj_to_complex_hook(obj):
-...     return complex(obj["real"], obj["imag"])
-... 
->>> obj_to_type_hooks["complex"] = obj_to_complex_hook
+>>> obj_to_type_hooks["complex"] = lambda obj: complex(obj["real"], obj["imag"])
 >>> s = '{"__type__": "complex", "real": 1.0, "imag": 2.0}'
 >>> json.loads(s, hooks={"object": obj_to_type_hook})
 (1+2j)
