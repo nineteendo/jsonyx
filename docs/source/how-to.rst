@@ -203,7 +203,7 @@ Compact float example:
 .. note:: Case variations of :python:`["nan", "inf", "infinity", "-inf",
     "-infinity"]` are normalized.
 
-:pypi:`dramatic`-like Output
+:pypi:`dramatic`-like output
 ----------------------------
 
 .. versionadded:: 2.7
@@ -271,28 +271,13 @@ True
 
 See :ref:`int_max_str_digits` for more information.
 
-Better error messages
+Better Unicode errors
 ---------------------
 
-Better error messages for other JSON libraries
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
->>> import json, jsonyx
->>> try:
-...     json.loads("[,]")
-... except json.JSONDecodeError as exc:
-...     raise jsonyx.JSONSyntaxError(exc.msg, "<string>", exc.doc, exc.pos) from None
-...
-Traceback (most recent call last):
-  File "<string>", line 1, column 2
-    [,]
-     ^
-jsonyx.JSONSyntaxError: Expecting value
-
-Better error messages for encoding strings
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
 .. versionadded:: 2.0
+
+Better Unicode encode errors
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 >>> import jsonyx as json
 >>> try:
@@ -310,10 +295,8 @@ jsonyx.TruncatedSyntaxError: (unicode error) 'ascii' codec can't encode characte
 
 .. _better_decoding_error:
 
-Better error messages for decoding bytes
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. versionadded:: 2.0
+Better Unicode decode errors
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 >>> import jsonyx as json
 >>> try:

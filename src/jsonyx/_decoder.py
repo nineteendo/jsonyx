@@ -224,8 +224,12 @@ class JSONSyntaxError(TruncatedSyntaxError):
     :param end: the end position or negative offset
 
     Example:
-        >>> import jsonyx as json
-        >>> raise json.JSONSyntaxError("Expecting value", "<string>", "[,]", 1)
+        >>> import json, jsonyx
+        >>> try:
+        ...     json.loads("[,]")
+        ... except json.JSONDecodeError as exc:
+        ...     raise jsonyx.JSONSyntaxError(exc.msg, "<string>", exc.doc, exc.pos) from None
+        ...
         Traceback (most recent call last):
           File "<string>", line 1, column 2
             [,]

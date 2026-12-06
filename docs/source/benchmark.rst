@@ -259,7 +259,7 @@ Encoding JSON
             non-empty dictionary    14.25x   4.69x        1.08x 1.00x     19.87 ns
             ====================== ======= ======= ============ ===== ============
 
-Encoding JSON Incrementally
+Encoding JSON incrementally
 ---------------------------
 
 .. versionadded:: 2.7
