@@ -193,7 +193,7 @@ Compact float example:
 >>> from decimal import Decimal
 >>> def compact_float_formatter(x):
 ...     default = repr(x)
-...     scientific = f"{Decimal(default):e}".replace(".0e", "e").replace("e+", "e")
+...     scientific = f"{Decimal(default).normalize():e}".replace("e+", "e")
 ...     return min(default, scientific, key=len)
 ... 
 >>> json.dump([0.001, 10.0], formatters={"float": compact_float_formatter})
