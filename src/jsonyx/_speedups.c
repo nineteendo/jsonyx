@@ -1864,6 +1864,33 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
     else if (PyLong_Check(obj)) {
         if (PyLong_CheckExact(obj) && s->int_formatter == (PyObject *)&PyUnicode_Type) {
             // Fast-path for exact integers
+            int overflow = 0;
+            long long value = PyLong_AsLongLongAndOverflow(obj, &overflow);
+            if (overflow == 0) {
+                if (value == -1 && PyErr_Occurred()) {
+                    return -1;
+                }
+
+                char buffer[20];
+                char *p = buffer + sizeof(buffer);
+                if (value < 0) {
+                    unsigned long long n = (unsigned long long)(-(value + 1)) + 1;
+                    do {
+                        *--p = '0' + (n % 10);
+                        n /= 10;
+                    } while (n);
+                    *--p = '-';
+                }
+                else {
+                    unsigned long long n = (unsigned long long)value;
+                    do {
+                        *--p = '0' + (n % 10);
+                        n /= 10;
+                    } while (n);
+                }
+
+                return writeASCIIString(writer, pywriter, NULL, p, (Py_ssize_t)(buffer + sizeof(buffer) - p));
+            }
 #if PY_VERSION_HEX >= 0x030E0000
             if (pywriter == Py_None) {
                 return PyUnicodeWriter_WriteRepr((PyUnicodeWriter*)writer, obj);

@@ -13,6 +13,12 @@ Changelog
 jsonyx 2.x
 ----------
 
+jsonyx 2.8.0 (unreleased)
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Improvements:
+    - Sped up :class:`int` encoding
+
 jsonyx 2.7.0 (Dec 4, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 

@@ -22,7 +22,7 @@ __all__: list[str] = [
     "select_nodes",
     "write",
 ]
-__version__: str = "2.7.0"
+__version__: str = "2.8.0"
 
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
