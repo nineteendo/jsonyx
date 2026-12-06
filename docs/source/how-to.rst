@@ -190,12 +190,11 @@ a valid JSON number.
 Compact float example:
 
 >>> import jsonyx as json
->>> def compact_float_formatter(x):
-...     if "e" in (scientific := f"{x:.16e}"): # skip NaN and infinity
-...         mantissa, exp = scientific.split("e")
-...         mantissa = mantissa.rstrip("0").rstrip(".")
-...         scientific = f"{mantissa}e{int(exp)}"
-...     return min(repr(x), scientific, key=len)
+>>> from decimal import Decimal
+... def compact_float_formatter(x):
+...     default = repr(x)
+...     scientific = f"{Decimal(default):e}".replace(".0e", "e").replace("e+", "e")
+...     return min(default, scientific, key=len)
 ... 
 >>> json.dump([0.001, 10.0], formatters={"float": compact_float_formatter})
 [1e-3, 1e1]
