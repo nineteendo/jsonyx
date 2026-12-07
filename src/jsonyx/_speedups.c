@@ -1867,10 +1867,6 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
             int overflow = 0;
             long long value = PyLong_AsLongLongAndOverflow(obj, &overflow);
             if (overflow == 0) {
-                if (value == -1 && PyErr_Occurred()) {
-                    return -1;
-                }
-
                 char buffer[20];
                 char *p = buffer + sizeof(buffer);
                 if (value < 0) {

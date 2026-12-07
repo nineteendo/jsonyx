@@ -17,7 +17,7 @@ jsonyx 2.8.0 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Improvements:
-    - Sped up :class:`int` encoding
+    - Sped up encoding a signed 64-bit :class:`int`
 
 jsonyx 2.7.0 (Dec 4, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -27,7 +27,7 @@ New Features:
       :meth:`jsonyx.Encoder.dump`, :meth:`jsonyx.Encoder.write`
 
 Improvements:
-    - Sped up :class:`str` encoding
+    - Sped up encoding a :class:`str` requiring no escapes
 
 jsonyx 2.6.0 (Nov 27, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -103,9 +103,9 @@ New Features:
            ValueError: Unexpected circular reference
 
 Improvements:
-    - Sped up :class:`float` encoding
-    - Sped up :class:`int` encoding on Python 3.14+
-    - Sped up :class:`float` and :class:`int` decoding
+    - Sped up encoding and decoding a :class:`float`
+    - Sped up encoding an :class:`int` on Python 3.14+
+    - Sped up decoding an :class:`int` with at most 19 digits
 
 jsonyx 2.4.0 (Oct 6, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -169,7 +169,7 @@ jsonyx 2.3.0 (Apr 30, 2025)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Improvements:
-    - Sped up :class:`str` encoding
+    - Sped up encoding a :class:`str` requiring no escapes
 
 jsonyx 2.2.1 (Apr 21, 2025)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
