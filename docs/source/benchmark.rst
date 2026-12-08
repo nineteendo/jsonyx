@@ -6,7 +6,7 @@ Benchmark code: https://github.com/nineteendo/jsonyx/blob/main/bench/__main__.py
 Each time is relative to the fastest implementation for that case (1.00x being
 the fastest). Times are normalized per character for strings and per item for
 other values. Input sizes are automatically tuned to ensure that each benchmark
-takes at least 0.04 seconds to run.
+takes at least 0.04 seconds to run (repeated 5 times).
 
 For performance-critical applications, we recommend using:
 
