@@ -1026,7 +1026,7 @@ _parse_number_unicode(PyScannerObject *s, PyObject *pyfilename, PyObject *pystr,
         if (!is_float && n <= 19) {
             if (PyUnicode_READ(kind, str, start) == '-') {
                 /* integer with at most 18 digits (excluding sign) fits in
-                   long long (10 ** 18 - 1 <= 2 ** 63 < 10 ** 19 - 1) */
+                   long long (10 ** 18 - 1 < 2 ** 63 <= 10 ** 19 - 1) */
                 long long value = 0;
                 for (i = start + 1; i < idx; i++) {
                     value = value * 10 - (PyUnicode_READ(kind, str, i) - '0');
@@ -1035,7 +1035,7 @@ _parse_number_unicode(PyScannerObject *s, PyObject *pyfilename, PyObject *pystr,
             }
             else {
                 /* integer with at most 19 digits fits in unsigned long
-                   long (10 ** 19 - 1 <= 2 ** 64 - 1 < 10 ** 20 - 1) */
+                   long (10 ** 19 - 1 < 2 ** 64 - 1 <= 10 ** 20 - 1) */
                 unsigned long long value = 0;
                 for (i = start; i < idx; i++) {
                     value = value * 10 + (PyUnicode_READ(kind, str, i) - '0');
@@ -1867,6 +1867,8 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
             int overflow = 0;
             long long value = PyLong_AsLongLongAndOverflow(obj, &overflow);
             if (overflow == 0) {
+                /* long long fits in at most 19 digits (excluding
+                   sign) (10 ** 18 - 1 < 2 ** 63 <= 10 ** 19 - 1) */
                 char buffer[20];
                 char *p = buffer + sizeof(buffer);
                 if (value < 0) {
