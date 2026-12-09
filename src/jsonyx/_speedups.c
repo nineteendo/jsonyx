@@ -1539,7 +1539,7 @@ writeASCIIString(_PyUnicodeWriter *writer, PyObject *pywriter, PyObject *pystr, 
         return _PyUnicodeWriter_WriteASCIIString(writer, str, len);
     }
     PyObject *encoded;
-    if (pystr != NULL) {
+    if (pystr != Py_None) {
         // pystr is a borrowed reference, while encoded is a strong one
         encoded = Py_NewRef(pystr);
     }
@@ -1646,7 +1646,7 @@ encoder_write_float_exact(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject
             PyErr_NoMemory();
             return -1;
         }
-        int res = writeASCIIString(writer, pywriter, NULL, buf, strlen(buf));
+        int res = writeASCIIString(writer, pywriter, Py_None, buf, strlen(buf));
         PyMem_Free(buf);
         return res;
     }
@@ -1668,7 +1668,7 @@ encoder_write_float_exact(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject
         PyErr_Format(PyExc_ValueError, "%s is not allowed", str);
         return -1;
     }
-    return writeASCIIString(writer, pywriter, NULL, str, len);
+    return writeASCIIString(writer, pywriter, Py_None, str, len);
 }
 
 static PyObject *
@@ -1888,7 +1888,7 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
                     } while (n);
                 }
 
-                return writeASCIIString(writer, pywriter, NULL, p, (Py_ssize_t)(buffer + sizeof(buffer) - p));
+                return writeASCIIString(writer, pywriter, Py_None, p, (Py_ssize_t)(buffer + sizeof(buffer) - p));
             }
 #endif
 #if PY_VERSION_HEX >= 0x030E0000
