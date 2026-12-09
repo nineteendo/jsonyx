@@ -17,7 +17,7 @@ jsonyx 2.8.0 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Improvements:
-    - Sped up encoding a signed 64-bit :class:`int`
+    - Sped up encoding a signed 64-bit :class:`int` on Python 3.15 and below
 
 jsonyx 2.7.0 (Dec 4, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -104,7 +104,7 @@ New Features:
 
 Improvements:
     - Sped up encoding and decoding a :class:`float`
-    - Sped up encoding an :class:`int` on Python 3.14+
+    - Sped up encoding an :class:`int` on Python 3.14 and above
     - Sped up decoding an :class:`int` with at most 19 digits
 
 jsonyx 2.4.0 (Oct 6, 2026)
