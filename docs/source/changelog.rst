@@ -17,6 +17,7 @@ jsonyx 2.8.0 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Improvements:
+    - Sped up encoding a :class:`str` requiring escapes
     - Sped up encoding a signed 64-bit :class:`int` on Python 3.15 and below
 
 jsonyx 2.7.0 (Dec 4, 2026)

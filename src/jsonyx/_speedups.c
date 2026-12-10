@@ -188,6 +188,9 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new ASCII-only escaped PyUnicode */
     Py_ssize_t i;
+    Py_ssize_t n2;
+    Py_ssize_t n6;
+    Py_ssize_t n12;
     Py_ssize_t input_chars;
     Py_ssize_t output_size;
     Py_ssize_t chars;
@@ -200,42 +203,45 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
     input = PyUnicode_DATA(pystr);
     kind = PyUnicode_KIND(pystr);
 
-    /* Find the first character that needs escaping */
+    /* Compute the output size */
+    n2 = 0;
+    n6 = 0;
+    n12 = 0;
     for (i = 0; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         switch(c) {
         case '\\': case '"': case '\b': case '\f':
         case '\n': case '\r': case '\t':
-            goto escape;
+            n2++;
+            break;
         default:
-            if (c <= 0x1f || c >= 0x7f)
-                goto escape;
+            if (c <= 0x1f || c >= 0x7f) {
+                if (c >= 0x10000)
+                    n12++;
+                else
+                    n6++;
+            }
         }
     }
 
-    return Py_NewRef(pystr);
-
-escape:
-    /* Compute the output size */
-    for (output_size = i; i < input_chars; i++) {
-        Py_UCS4 c = PyUnicode_READ(kind, input, i);
-        Py_ssize_t d;
-        switch(c) {
-        case '\\': case '"': case '\b': case '\f':
-        case '\n': case '\r': case '\t':
-            d = 2;
-            break;
-        default:
-            if (c <= 0x1f || c >= 0x7f)
-                d = c >= 0x10000 ? 12 : 6;
-            else
-                d = 1;
-        }
-        if (output_size > PY_SSIZE_T_MAX - d) {
-            PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
-            return NULL;
-        }
-        output_size += d;
+    output_size = input_chars;
+    if (n2 > PY_SSIZE_T_MAX - output_size) {
+        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
+        return NULL;
+    }
+    output_size += n2;
+    if (n6 > (PY_SSIZE_T_MAX - output_size) / 5) {
+        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
+        return NULL;
+    }
+    output_size += 5 * n6;
+    if (n12 > (PY_SSIZE_T_MAX - output_size) / 11) {
+        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
+        return NULL;
+    }
+    output_size += 11 * n12;
+    if (output_size == input_chars) {
+        return Py_NewRef(pystr);
     }
 
     rval = PyUnicode_New(output_size, 127);
@@ -293,6 +299,8 @@ escape_unicode(PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new escaped PyUnicode */
     Py_ssize_t i;
+    Py_ssize_t n2;
+    Py_ssize_t n6;
     Py_ssize_t input_chars;
     Py_ssize_t output_size;
     Py_ssize_t chars;
@@ -306,42 +314,35 @@ escape_unicode(PyObject *pystr)
     input = PyUnicode_DATA(pystr);
     kind = PyUnicode_KIND(pystr);
 
-    /* Find the first character that needs escaping */
+    /* Compute the output size */
+    n2 = 0;
+    n6 = 0;
     for (i = 0; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         switch (c) {
         case '\\': case '"': case '\b': case '\f':
         case '\n': case '\r': case '\t':
-            goto escape;
-        default:
-            if (c <= 0x1f)
-                goto escape;
-        }
-    }
-
-    return Py_NewRef(pystr);
-
-escape:
-    /* Compute the output size */
-    for (output_size = i; i < input_chars; i++) {
-        Py_UCS4 c = PyUnicode_READ(kind, input, i);
-        Py_ssize_t d;
-        switch (c) {
-        case '\\': case '"': case '\b': case '\f':
-        case '\n': case '\r': case '\t':
-            d = 2;
+            n2++;
             break;
         default:
             if (c <= 0x1f)
-                d = 6;
-            else
-                d = 1;
+                n6++;
         }
-        if (output_size > PY_SSIZE_T_MAX - d) {
-            PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
-            return NULL;
-        }
-        output_size += d;
+    }
+
+    output_size = input_chars;
+    if (n2 > PY_SSIZE_T_MAX - output_size) {
+        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
+        return NULL;
+    }
+    output_size += n2;
+    if (n6 > (PY_SSIZE_T_MAX - output_size) / 5) {
+        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
+        return NULL;
+    }
+    output_size += 5 * n6;
+    if (output_size == input_chars) {
+        return Py_NewRef(pystr);
     }
 
     rval = PyUnicode_New(output_size, maxchar);
