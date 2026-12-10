@@ -37,22 +37,19 @@ if sys.version_info < (3, 15):
     # pylint: disable-next=W0622
     frozendict: _ClassInfo = ()
 
-_ESCAPE_DCT: dict[str, str] = {
-    **{chr(i): f"\\u{i:04x}" for i in range(0x20)},
-    '"': '\\"',
-    "\\": "\\\\",
-    "\b": "\\b",
-    "\f": "\\f",
-    "\n": "\\n",
-    "\r": "\\r",
-    "\t": "\\t",
+_ESCAPE_TABLE: dict[int, str] = {
+    **{i: f"\\u{i:04x}" for i in range(0x20)},
+    ord('"'): '\\"',
+    ord("\\"): "\\\\",
+    ord("\b"): "\\b",
+    ord("\f"): "\\f",
+    ord("\n"): "\\n",
+    ord("\r"): "\\r",
+    ord("\t"): "\\t",
 }
 _FLAGS: RegexFlag = VERBOSE | MULTILINE | DOTALL
 
-_ESCAPE_CHARS: Pattern[str] = re.compile(r'["\\\x00-\x1f]', _FLAGS)
-_ASCII_ESCAPE_CHARS: Pattern[str] = re.compile(
-    r'["\\\x00-\x1f\x7f-\U0010ffff]', _FLAGS,
-)
+_ASCII_ESCAPE_CHARS: Pattern[str] = re.compile(r"[\x7f-\U0010ffff]", _FLAGS)
 _NUMBER: Pattern[str] = re.compile(r"""
     (-?0|-?[1-9][0-9]*) # integer
     (\.[0-9]+)?         # [frac]
@@ -97,30 +94,27 @@ except ImportError:
                 return obj
 
         if not ensure_ascii:
-            def replace(match: Match[str]) -> str:
-                return _ESCAPE_DCT[match.group()]
-
-            escape_chars: Pattern[str] = _ESCAPE_CHARS
+            def escape(s: str) -> str:
+                return s.translate(_ESCAPE_TABLE)
         else:
             def replace(match: Match[str]) -> str:
                 s: str = match.group()
-                try:
-                    return _ESCAPE_DCT[s]
-                except KeyError:
-                    if (uni := ord(s)) >= 0x10000:
-                        # surrogate pair
-                        uni -= 0x10000
-                        uni1: int = 0xd800 | ((uni >> 10) & 0x3ff)
-                        uni2: int = 0xdc00 | (uni & 0x3ff)
-                        return f"\\u{uni1:04x}\\u{uni2:04x}"
+                if (uni := ord(s)) >= 0x10000:
+                    # surrogate pair
+                    uni -= 0x10000
+                    uni1: int = 0xd800 | ((uni >> 10) & 0x3ff)
+                    uni2: int = 0xdc00 | (uni & 0x3ff)
+                    return f"\\u{uni1:04x}\\u{uni2:04x}"
 
-                    if 0xd800 <= uni <= 0xdfff and not allow_surrogates:
-                        msg: str = "Surrogates are not allowed"
-                        raise ValueError(msg) from None
+                if 0xd800 <= uni <= 0xdfff and not allow_surrogates:
+                    msg: str = "Surrogates are not allowed"
+                    raise ValueError(msg) from None
 
-                    return f"\\u{uni:04x}"
+                return f"\\u{uni:04x}"
 
-            escape_chars = _ASCII_ESCAPE_CHARS
+            def escape(s: str) -> str:
+                s = s.translate(_ESCAPE_TABLE)
+                return _ASCII_ESCAPE_CHARS.sub(replace, s)
 
         def encode_number(s: str) -> str:
             if _NUMBER.fullmatch(s):
@@ -263,7 +257,7 @@ except ImportError:
                     write(s)
                 else:
                     write('"')
-                    write(escape_chars.sub(replace, s))
+                    write(escape(s))
                     write('"')
 
                 write(key_separator)
@@ -296,7 +290,7 @@ except ImportError:
                 write("true" if obj else "false")
             elif isinstance(obj, (str, str_types)):
                 write('"')
-                write(escape_chars.sub(replace, str(obj)))
+                write(escape(str(obj)))
                 write('"')
             elif isinstance(obj, (float, float_types)):
                 write(encode_number(float_formatter(obj)))
