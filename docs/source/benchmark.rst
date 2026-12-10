@@ -264,10 +264,10 @@ Measures the time to encode a fresh object as compact UTF-8 :class:`bytes`.
 Encoding JSON incrementally
 ---------------------------
 
+.. versionadded:: 2.7
+
 Measures the time to encode a fresh object as compact Unicode :class:`str`
 chunks.
-
-.. versionadded:: 2.7
 
 .. tab:: Python 3.15.2
 
