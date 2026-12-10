@@ -1,4 +1,5 @@
 """JSON benchmark."""
+# TODO(Nice Zombies): re-run benchmark
 from __future__ import annotations
 
 __all__: list[str] = []
@@ -54,7 +55,14 @@ _ENCODE_CASES: dict[str, _Factory] = {
     "16-bit character": lambda n: "\u0800" * n,
     "21-bit character": lambda n: "\U00010000" * n,
 
-    # variable length characters
+    # copy characters
+    "copy 7-bit character": lambda n: '"' + "\u0020" * n,
+    "copy 8-bit character": lambda n: '"' + "\u0080" * n,
+    "copy 11-bit character": lambda n: '"' + "\u0100" * n,
+    "copy 16-bit character": lambda n: '"' + "\u0800" * n,
+    "copy 21-bit character": lambda n: '"' + "\U00010000" * n,
+
+    # mixed-width characters
     "7-in-16-bit character": lambda n: "\u0020" * n + "\u0100",
     "7-in-32-bit character": lambda n: "\u0020" * n + "\U00010000",
     "11-in-32-bit character": lambda n: "\u0100" * n + "\U00010000",
@@ -107,7 +115,14 @@ _DECODE_CASES: dict[str, _Factory] = {
     "16-bit character": lambda n: _raw(b"\xe0\xa0\x80" * n),
     "21-bit character": lambda n: _raw(b"\xf0\x90\x80\x80" * n),
 
-    # variable length characters
+    # copy characters
+    "copy 7-bit character": lambda n: _raw(rb"\"" + b"\x20" * n),
+    "copy 8-bit character": lambda n: _raw(rb"\"" + b"\xc2\x80" * n),
+    "copy 11-bit character": lambda n: _raw(rb"\"" + b"\xc4\x80" * n),
+    "copy 16-bit character": lambda n: _raw(rb"\"" + b"\xe0\xa0\x80" * n),
+    "copy 21-bit character": lambda n: _raw(rb"\"" + b"\xf0\x90\x80\x80" * n),
+
+    # mixed-width characters
     "7-in-16-bit character": lambda n: _raw(b"\x20" * n + b"\xc4\x80"),
     "7-in-32-bit character": lambda n: _raw(b"\x20" * n + b"\xf0\x90\x80\x80"),
     "11-in-32-bit character": lambda n: _raw(
@@ -117,7 +132,7 @@ _DECODE_CASES: dict[str, _Factory] = {
         b"\xe0\xa0\x80" * n + b"\xf0\x90\x80\x80",
     ),
 
-    # encodings
+    # non utf-8 encoding
     "utf-8-sig character": lambda n: b"\xef\xbb\xbf" + _raw(b"\x20" * n),
     "utf-16le character": lambda n: _raw(b"\x00\x01" * n, "utf-16le"),
     "utf-16be character": lambda n: _raw(b"\x01\x00" * n, "utf-16be"),
