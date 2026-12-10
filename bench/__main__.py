@@ -168,7 +168,7 @@ def _make_dumpb(func: _Func) -> _Func:
 
 
 class _Writer:
-    encoding: None = None
+    encoding: None = None  # make rapidjson write strings
 
     def write(self, chunk: str) -> None:
         """Discard chunk."""
@@ -244,6 +244,7 @@ def _run_benchmark(
                         partial(func, make_obj(n)), number=1,
                     )) >= 0.04 or n >= 2 ** 26:
                         times[lib] = min(timing, *[
+                            # use fresh objects to prevent utf-8 caching
                             timeit(partial(func, make_obj(n)), number=1)
                             for _ in range(4)
                         ]) / n

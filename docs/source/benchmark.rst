@@ -3,18 +3,20 @@ Benchmark (Dec 5, 2026)
 
 Benchmark code: https://github.com/nineteendo/jsonyx/blob/main/bench/__main__.py
 
-Each time is relative to the fastest implementation for that case (1.00x being
-the fastest). Times are normalized per character for strings and per item for
-other values. Input sizes are automatically tuned to ensure that each benchmark
-takes at least 0.04 seconds to run (repeated 5 times).
+Input sizes are automatically adjusted so that each benchmark runs for at
+least 0.04 seconds (or reaches a size of 2^26). Reported times are the minimum
+of 5 runs, normalized per unit of work and expressed as a multiplier of the
+fastest result.
 
-For performance-critical applications, we recommend using:
+For performance-critical applications, we recommend:
 
 - :pypi:`pyrjson` for JSON encoding
 - :pypi:`fastsimdjson` for JSON decoding and incremental encoding
 
 Encoding JSON
 -------------
+
+Measures the time to encode a fresh object as compact UTF-8 :class:`bytes`.
 
 .. tab:: Python 3.15.2
 
@@ -261,6 +263,9 @@ Encoding JSON
 
 Encoding JSON incrementally
 ---------------------------
+
+Measures the time to encode a fresh object as compact Unicode :class:`str`
+chunks.
 
 .. versionadded:: 2.7
 
@@ -509,6 +514,8 @@ Encoding JSON incrementally
 
 Decoding JSON
 -------------
+
+Measures the time to decode :class:`bytes` (compact UTF-8 if not specified).
 
 .. tab:: Python 3.15.2
 
