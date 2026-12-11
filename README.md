@@ -14,11 +14,12 @@ and no dependencies.
 
 ## Key Features
 
-- JSON encoding, decoding and patching:
+- JSON (incremental) encoding, decoding and patching:
     ```python
     >>> import jsonyx as json
     >>> json.dumps(["foo", {"bar": ("baz", None, 1.0, 2)}])
     '["foo", {"bar": ["baz", null, 1.0, 2]}]\n'
+    >>> json.dump(bigobject, mysocket, stream=True)
     >>> json.loads('{"foo": ["bar", null, 1.0, 2]}')
     {'foo': ['bar', None, 1.0, 2]}
     >>> json.apply_patch([1, 2, 3], {"op": "del", "path": "$[1]"})
