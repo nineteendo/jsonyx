@@ -69,8 +69,8 @@ def test_singletons(json: ModuleType, obj: bool | None, expected: str) -> None:
 @pytest.mark.parametrize("int_type", [Decimal, int])
 def test_int(json: ModuleType, num: int, int_type: type) -> None:
     """Test integer."""
-    types: dict[str, type] = {"int": int_type}
-    assert json.dumps(int_type(num), end="", types=types) == f"{num}"
+    obj: object = int_type(num)
+    assert json.dumps(obj, end="", types={"int": int_type}) == f"{obj}"
 
 
 @pytest.mark.parametrize(("obj", "expected"), [
@@ -86,11 +86,21 @@ def test_int_formatter(
     ) == expected
 
 
+@pytest.mark.parametrize("num", [
+    # Zero
+    "0.0", "-0.0",
+
+    # Fixed point notation
+    "0.000123", "123000.0", "123.456",
+
+    # Scientific notation
+    "1e-05", "1e+16",
+])
 @pytest.mark.parametrize("float_type", [Decimal, float])
-def test_rational_number(json: ModuleType, float_type: type) -> None:
+def test_rational_number(json: ModuleType, num: str, float_type: type) -> None:
     """Test rational number."""
-    types: dict[str, type] = {"float": float_type}
-    assert json.dumps(float_type("0.0"), end="", types=types) == "0.0"
+    obj: object = float_type(num)
+    assert json.dumps(obj, end="", types={"float": float_type}) == f"{obj}"
 
 
 @pytest.mark.parametrize("num", ["NaN", "Infinity", "-Infinity"])
