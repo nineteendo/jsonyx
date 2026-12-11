@@ -31,6 +31,8 @@ jobs:
         - "3.16t"
     steps:
     - uses: actions/checkout@v7
+      with:
+      submodules: recursive
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v7
       with:
