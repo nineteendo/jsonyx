@@ -182,12 +182,12 @@ _skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr, const vo
     return 0;
 }
 
-#define ADD_MULTIPLE(a, n, b) do { \
-        if (b > (PY_SSIZE_T_MAX - a) / n) { \
+#define ADD_MULTIPLE(a, n, b) do {                                                \
+        if (b > (PY_SSIZE_T_MAX - a) / n) {                                       \
             PyErr_SetString(PyExc_OverflowError, "string is too long to escape"); \
-            return NULL; \
-        } \
-        a += n * b; \
+            return NULL;                                                          \
+        }                                                                         \
+        a += n*b;                                                                 \
     } while (0)
 
 static PyObject *
@@ -195,9 +195,7 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new ASCII-only escaped PyUnicode */
     Py_ssize_t i;
-    Py_ssize_t n2;
-    Py_ssize_t n6;
-    Py_ssize_t n12;
+    Py_ssize_t n2 = 0, n6 = 0, n12 = 0;
     Py_ssize_t input_chars;
     Py_ssize_t output_size;
     Py_ssize_t chars;
@@ -211,9 +209,6 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
     kind = PyUnicode_KIND(pystr);
 
     /* Compute the output size */
-    n2 = 0;
-    n6 = 0;
-    n12 = 0;
     for (i = 0; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         switch(c) {
@@ -294,8 +289,7 @@ escape_unicode(PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new escaped PyUnicode */
     Py_ssize_t i;
-    Py_ssize_t n2;
-    Py_ssize_t n6;
+    Py_ssize_t n2 = 0, n6 = 0;
     Py_ssize_t input_chars;
     Py_ssize_t output_size;
     Py_ssize_t chars;
@@ -310,8 +304,6 @@ escape_unicode(PyObject *pystr)
     kind = PyUnicode_KIND(pystr);
 
     /* Compute the output size */
-    n2 = 0;
-    n6 = 0;
     for (i = 0; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         switch (c) {
