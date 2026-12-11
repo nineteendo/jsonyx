@@ -1,6 +1,7 @@
 /* JSON speedups */
 // TODO(Nice Zombies): Use public unicode writer API
 
+#include "ryu/ryu.h"
 #include <Python.h>
 #include <stdatomic.h>
 #include <stdbool.h> // bool
@@ -1621,13 +1622,9 @@ encoder_write_float_exact(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject
     double i = PyFloat_AS_DOUBLE(obj);
     if (isfinite(i)) {
         // Similar to float_repr(), but writes directly into writer
-        char *buf = PyOS_double_to_string(i, 'r', 0, Py_DTSF_ADD_DOT_0, NULL);
-        if (!buf) {
-            PyErr_NoMemory();
-            return -1;
-        }
-        int res = write_ASCII_string(writer, writefunc, NULL, buf, strlen(buf));
-        PyMem_Free(buf);
+        char buf[32];
+        size_t len = d2s_buffered_n(i, buf);
+        int res = write_ASCII_string(writer, writefunc, NULL, buf, len);
         return res;
     }
     const char *str;
