@@ -224,25 +224,22 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
         }
     }
 
+#define ADD_MULTIPLE(n, b) do { \
+        if (b > (PY_SSIZE_T_MAX - output_size) / n) { \
+            PyErr_SetString(PyExc_OverflowError, "string is too long to escape"); \
+            return NULL; \
+        } \
+        output_size += n * b; \
+    } while (0)
+
     output_size = input_chars;
-    if (n2 > PY_SSIZE_T_MAX - output_size) {
-        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
-        return NULL;
-    }
-    output_size += n2;
-    if (n6 > (PY_SSIZE_T_MAX - output_size) / 5) {
-        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
-        return NULL;
-    }
-    output_size += 5 * n6;
-    if (n12 > (PY_SSIZE_T_MAX - output_size) / 11) {
-        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
-        return NULL;
-    }
-    output_size += 11 * n12;
+    ADD_MULTIPLE(1, n2);
+    ADD_MULTIPLE(5, n6);
+    ADD_MULTIPLE(11, n12);
     if (output_size == input_chars) {
         return Py_NewRef(pystr);
     }
+#undef ADD_MULTIPLE
 
     rval = PyUnicode_New(output_size, 127);
     if (rval == NULL) {
@@ -330,20 +327,21 @@ escape_unicode(PyObject *pystr)
         }
     }
 
+#define ADD_MULTIPLE(n, b) do { \
+        if (b > (PY_SSIZE_T_MAX - output_size) / n) { \
+            PyErr_SetString(PyExc_OverflowError, "string is too long to escape"); \
+            return NULL; \
+        } \
+        output_size += n * b; \
+    } while (0)
+
     output_size = input_chars;
-    if (n2 > PY_SSIZE_T_MAX - output_size) {
-        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
-        return NULL;
-    }
-    output_size += n2;
-    if (n6 > (PY_SSIZE_T_MAX - output_size) / 5) {
-        PyErr_SetString(PyExc_OverflowError, "string is too long to escape");
-        return NULL;
-    }
-    output_size += 5 * n6;
+    ADD_MULTIPLE(1, n2);
+    ADD_MULTIPLE(5, n6);
     if (output_size == input_chars) {
         return Py_NewRef(pystr);
     }
+#undef ADD_MULTIPLE
 
     rval = PyUnicode_New(output_size, maxchar);
     if (rval == NULL)
