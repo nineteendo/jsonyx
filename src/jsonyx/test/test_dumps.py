@@ -93,8 +93,14 @@ def test_int_formatter(
     # Fixed point notation
     "0.000123", "123000.0", "123.456",
 
+    # Fixed point / scientific boundary
+    "9.999999999999999e-05", "0.0001", "9999999999999998.0", "1e+16",
+
     # Scientific notation
-    "1e-05", "1e+16",
+    "1e+23", "1.23e+45",
+
+    # Minimum and maximum
+    "5e-324", "1.7976931348623157e+308",
 ])
 @pytest.mark.parametrize("float_type", [Decimal, float])
 def test_rational_number(json: ModuleType, num: str, float_type: type) -> None:
