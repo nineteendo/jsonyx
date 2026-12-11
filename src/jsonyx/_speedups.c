@@ -182,6 +182,13 @@ _skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr, const vo
     return 0;
 }
 
+#define ADD_MULTIPLE(a, n, b) do { \
+        if (b > (PY_SSIZE_T_MAX - a) / n) { \
+            PyErr_SetString(PyExc_OverflowError, "string is too long to escape"); \
+            return NULL; \
+        } \
+        a += n * b; \
+    } while (0)
 
 static PyObject *
 ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
@@ -224,22 +231,13 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
         }
     }
 
-#define ADD_MULTIPLE(n, b) do { \
-        if (b > (PY_SSIZE_T_MAX - output_size) / n) { \
-            PyErr_SetString(PyExc_OverflowError, "string is too long to escape"); \
-            return NULL; \
-        } \
-        output_size += n * b; \
-    } while (0)
-
     output_size = input_chars;
-    ADD_MULTIPLE(1, n2);
-    ADD_MULTIPLE(5, n6);
-    ADD_MULTIPLE(11, n12);
+    ADD_MULTIPLE(output_size, 1, n2);
+    ADD_MULTIPLE(output_size, 5, n6);
+    ADD_MULTIPLE(output_size, 11, n12);
     if (output_size == input_chars) {
         return Py_NewRef(pystr);
     }
-#undef ADD_MULTIPLE
 
     rval = PyUnicode_New(output_size, 127);
     if (rval == NULL) {
@@ -327,21 +325,12 @@ escape_unicode(PyObject *pystr)
         }
     }
 
-#define ADD_MULTIPLE(n, b) do { \
-        if (b > (PY_SSIZE_T_MAX - output_size) / n) { \
-            PyErr_SetString(PyExc_OverflowError, "string is too long to escape"); \
-            return NULL; \
-        } \
-        output_size += n * b; \
-    } while (0)
-
     output_size = input_chars;
-    ADD_MULTIPLE(1, n2);
-    ADD_MULTIPLE(5, n6);
+    ADD_MULTIPLE(output_size, 1, n2);
+    ADD_MULTIPLE(output_size, 5, n6);
     if (output_size == input_chars) {
         return Py_NewRef(pystr);
     }
-#undef ADD_MULTIPLE
 
     rval = PyUnicode_New(output_size, maxchar);
     if (rval == NULL)
