@@ -17,6 +17,8 @@ jsonyx 2.8.0 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Improvements:
+    - Sped up decoding a :class:`float` using
+      `kolemannix/ffc.h <https://github.com/kolemannix/ffc.h>`_
     - Sped up encoding a :class:`float` using
       `nineteendo/zmij <https://github.com/nineteendo/zmij>`_
     - Sped up encoding a :class:`str` requiring escapes

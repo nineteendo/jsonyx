@@ -1,6 +1,8 @@
 /* JSON speedups */
 // TODO(Nice Zombies): Use public unicode writer API
 
+#define FFC_IMPL
+#include "ffc.h"
 #include "zmij-c.h"
 #include <Python.h>
 #include <stdatomic.h>
@@ -1041,8 +1043,15 @@ _parse_number_unicode(PyScannerObject *s, PyObject *filename, PyObject *pystr, c
         }
         buf[n] = '\0';
         if (is_float) {
-            double d = PyOS_string_to_double(buf, NULL, NULL);
-            rval = (d == -1.0 && PyErr_Occurred()) ? NULL : PyFloat_FromDouble(d);
+            double d = -1.0;
+            ffc_result outcome = ffc_from_chars_double(buf, buf + n, &d);
+            if (outcome.outcome == FFC_OUTCOME_INVALID_INPUT) {
+                PyErr_SetString(PyExc_ValueError, "invalid floating-point number");
+                rval = NULL;
+            }
+            else {
+                rval = PyFloat_FromDouble(d);
+            }
         }
         else {
             rval = PyLong_FromString(buf, NULL, 10);

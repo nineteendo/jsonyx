@@ -29,7 +29,7 @@ if __name__ == "__main__":
         ext_modules=[Extension(
             "_jsonyx",
             ["src/jsonyx/_speedups.c", "zmij/zmij.c"],
-            ["zmij"],
+            ["ffc.h", "zmij"],
             extra_compile_args=_EXTRA_COMPILE_ARGS,
             optional=True,
         )],
