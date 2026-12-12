@@ -1,4 +1,5 @@
 """JSON benchmark."""
+# TODO(Nice Zombies): re-run benchmark
 from __future__ import annotations
 
 __all__: list[str] = []
@@ -81,7 +82,8 @@ _ENCODE_CASES: dict[str, _Factory] = {
     "empty string": lambda n: [""] * n,
 
     # floats
-    "fixed-point float": lambda n: [0.0] * n,
+    "zero float": lambda n: [0.0] * n,
+    "fixed-point float": lambda n: [1.0] * n,
     "scientific float": lambda n: [1e-05] * n,
     "minimum float": lambda n: [5e-324] * n,
     "maximum float": lambda n: [1.7976931348623157e+308] * n,
@@ -156,7 +158,8 @@ _DECODE_CASES: dict[str, _Factory] = {
     "empty string": lambda n: _raw([b'""'] * n),
 
     # floats
-    "fixed-point float": lambda n: _raw([b"0.0"] * n),
+    "zero float": lambda n: _raw([b"0.0"] * n),
+    "fixed-point float": lambda n: _raw([b"1.0"] * n),
     "scientific float": lambda n: _raw([b"1e-05"] * n),
     "minimum float": lambda n: _raw([b"5e-324"] * n),
     "<minimum float": lambda n: _raw([b"2e-324"] * n),
@@ -171,9 +174,13 @@ _DECODE_CASES: dict[str, _Factory] = {
     ">64-bit (+) integer": lambda n: _raw([b"18446744073709551616"] * n),
     ">64-bit (-) integer": lambda n: _raw([b"-18446744073709551616"] * n),
 
-    # lists and dictionaries
+    # lists
     "empty list": lambda n: _raw([b"[]"] * n),
+    "non-empty list": lambda n: _raw([b"[null]"] * n),
+
+    # dictionaries
     "empty dictionary": lambda n: _raw([b"{}"] * n),
+    "non-empty dictionary": lambda n: _raw([b'{"":null}'] * n),
 }
 
 
