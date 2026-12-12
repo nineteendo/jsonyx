@@ -18,7 +18,7 @@ jsonyx 2.8.0 (unreleased)
 
 Improvements:
     - Sped up encoding a :class:`float` using
-      `nineteendo/ryu <https://github.com/nineteendo/ryu>`_
+      `nineteendo/zmij <https://github.com/nineteendo/zmij>`_
     - Sped up encoding a :class:`str` requiring escapes
     - Sped up encoding a signed 64-bit :class:`int` on Python 3.15 and below
 

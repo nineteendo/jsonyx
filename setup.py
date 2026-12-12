@@ -28,8 +28,8 @@ if __name__ == "__main__":
         packages=["jsonyx", "jsonyx.test"],
         ext_modules=[Extension(
             "_jsonyx",
-            ["src/jsonyx/_speedups.c", "ryu/ryu/d2s.c"],
-            ["ryu"],
+            ["src/jsonyx/_speedups.c", "zmij/zmij.c"],
+            ["zmij"],
             extra_compile_args=_EXTRA_COMPILE_ARGS,
             optional=True,
         )],
