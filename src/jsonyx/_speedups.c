@@ -1044,8 +1044,8 @@ _parse_number_unicode(PyScannerObject *s, PyObject *filename, PyObject *pystr, c
         buf[n] = '\0';
         if (is_float) {
             double d = -1.0;
-            ffc_result outcome = ffc_from_chars_double(buf, buf + n, &d);
-            if (outcome.outcome == FFC_OUTCOME_INVALID_INPUT) {
+            ffc_result result = ffc_from_chars_double(buf, buf + n, &d);
+            if (result.outcome == FFC_OUTCOME_INVALID_INPUT || result.ptr != buf + n) {
                 PyErr_SetString(PyExc_ValueError, "invalid floating-point number");
                 rval = NULL;
             }
