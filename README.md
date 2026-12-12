@@ -10,7 +10,7 @@
 
 `jsonyx` is a customizable [JSON](http://json.org) library for Python 3.8+. It
 is written in pure Python with an optional C extension for better performance
-and no dependencies.
+and no runtime dependencies.
 
 ## Key Features
 

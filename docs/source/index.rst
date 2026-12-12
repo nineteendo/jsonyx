@@ -6,7 +6,7 @@ Overview
 
 :mod:`jsonyx` is a customizable `JSON <https://json.org>`_ library for Python
 3.8+. It is written in pure Python with an optional C extension for better
-performance and no dependencies.
+performance and no runtime dependencies.
 
 Key Features
 ------------
