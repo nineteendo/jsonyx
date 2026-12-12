@@ -1662,7 +1662,9 @@ encoder_encode_float_exact(PyEncoderObject *s, PyObject *obj)
     /* Return the JSON representation of a PyFloat. */
     double i = PyFloat_AS_DOUBLE(obj);
     if (isfinite(i)) {
-        return PyObject_Str(obj);
+        char buf[zmij_double_buffer_size];
+        char *end = zmij_detail_write(i, buf);
+        return PyUnicode_FromStringAndSize(buf, (Py_ssize_t)(end - buf));
     }
     PyObject *encoded;
     if (i > 0) {
