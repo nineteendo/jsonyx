@@ -16,6 +16,10 @@ jsonyx 2.x
 jsonyx 2.8.0 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+New Features:
+    - Added ``latin1`` to :func:`jsonyx.dump` and :meth:`jsonyx.Encoder.dump`.
+    - Added :func:`jsonyx.dumpb` and :meth:`jsonyx.Encoder.dumpb`.
+
 Improvements:
     - Sped up decoding a :class:`float` using
       `kolemannix/ffc.h <https://github.com/kolemannix/ffc.h>`_

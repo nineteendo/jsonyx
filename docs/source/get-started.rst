@@ -88,12 +88,19 @@ Encoding basic Python object hierarchies
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. versionchanged:: 2.0 Made :class:`tuple` serializable by default.
+.. versionchanged:: 2.8 Added :func:`jsonyx.dumpb`.
 
 Dumping to a string:
 
 >>> import jsonyx as json
 >>> json.dumps(["foo", {"bar": ("baz", None, 1.0, 2)}])
 '["foo", {"bar": ["baz", null, 1.0, 2]}]\n'
+
+Dumping to bytes:
+
+>>> import jsonyx as json
+>>> json.dumpb("café")
+b'"caf\xc3\xa9"\n'
 
 Writing to standard output:
 

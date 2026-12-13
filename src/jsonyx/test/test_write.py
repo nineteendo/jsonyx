@@ -38,7 +38,7 @@ def test_surrogates(json: ModuleType, s: str) -> None:
 def test_surrogates_if_not_allowed(json: ModuleType, s: str) -> None:
     """Test surrogates."""
     with TemporaryDirectory() as tmpdir, \
-            pytest.raises(json.TruncatedSyntaxError):
+            pytest.raises(ValueError, match="Surrogates are not allowed"):
         json.write(s, Path(tmpdir) / "file.json")
 
 

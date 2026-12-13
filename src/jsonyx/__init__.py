@@ -12,6 +12,7 @@ __all__: list[str] = [
     "apply_patch",
     "detect_encoding",
     "dump",
+    "dumpb",
     "dumps",
     "format_syntax_error",
     "load",
@@ -257,6 +258,7 @@ def loads(
 
         - :func:`jsonyx.read` for deserializing from a file.
         - :func:`jsonyx.load` for deserializing from an open file.
+        - :func:`jsonyx.dumpb` for serializing to bytes.
         - :func:`jsonyx.dumps` for serializing to a string.
 
     """
@@ -358,6 +360,7 @@ def write(
     .. seealso::
 
         - :func:`jsonyx.dump` for serializing to an open file.
+        - :func:`jsonyx.dumpb` for serializing to bytes.
         - :func:`jsonyx.dumps` for serializing to a string.
         - :func:`jsonyx.read` for deserializing from a file.
 
@@ -395,6 +398,7 @@ def dump(
     hook: _Hook | None = None,
     indent: int | str | None = None,
     indent_leaves: bool = True,
+    latin1: bool = False,
     max_indent_level: int | None = None,
     quoted_keys: bool = True,
     separators: tuple[str, str] = (", ", ": "),
@@ -429,6 +433,7 @@ def dump(
     .. versionchanged:: 2.5 Made :python:`check_circular=False` unnecessary in
         single threaded performance
     .. versionchanged:: 2.7 Added ``stream``.
+    .. versionchanged:: 2.8 Added ``latin1``.
 
     :param obj: a Python object
     :param fp: an open JSON file
@@ -441,6 +446,7 @@ def dump(
     :param hook: the :ref:`hook <encoding_hook>` used for transforming data
     :param indent: the number of spaces or string to indent with
     :param indent_leaves: indent leaf objects and arrays
+    :param latin1: write :python:`"latin-1"` encoded output
     :param max_indent_level: the level up to which to indent
     :param quoted_keys: quote keys which are :ref:`identifiers <identifiers>`
     :param separators: the item and key separator
@@ -480,6 +486,7 @@ def dump(
     .. seealso::
 
         - :func:`jsonyx.write` for serializing to a file.
+        - :func:`jsonyx.dumpb` for serializing to bytes.
         - :func:`jsonyx.dumps` for serializing to a string.
         - :func:`jsonyx.load` for deserializing from an open file.
 
@@ -501,7 +508,91 @@ def dump(
         sort_keys=sort_keys,
         trailing_comma=trailing_comma,
         types=types,
-    ).dump(obj, fp, stream=stream)
+    ).dump(obj, fp, latin1=latin1, stream=stream)
+
+
+def dumpb(
+    obj: object,
+    encoding: str = "utf-8",
+    *,  # pylint: disable-next=W0621
+    allow: Container[str] = NOTHING,
+    check_circular: bool = True,
+    commas: bool = True,
+    end: str = "\n",
+    ensure_ascii: bool = False,
+    formatters: dict[str, _Formatter] | None = None,
+    hook: _Hook | None = None,
+    indent: int | str | None = None,
+    indent_leaves: bool = True,
+    max_indent_level: int | None = None,
+    quoted_keys: bool = True,
+    separators: tuple[str, str] = (", ", ": "),
+    skipkeys: bool = False,
+    sort_keys: bool = False,
+    trailing_comma: bool = False,
+    types: dict[str, _ClassInfo] | None = None,
+) -> bytes:
+    r"""Serialize a Python object to JSON bytes.
+
+    .. versionadded:: 2.8
+
+    :param obj: a Python object
+    :param encoding: the JSON encoding
+    :param allow: the JSON deviations from :mod:`jsonyx.allow`
+    :param check_circular: check for circular references
+    :param commas: separate items by commas when indented
+    :param end: the string to append at the end
+    :param ensure_ascii: escape non-ASCII characters
+    :param formatters: a dictionary of :ref:`formatters <formatters>`
+    :param hook: the :ref:`hook <encoding_hook>` used for transforming data
+    :param indent: the number of spaces or string to indent with
+    :param indent_leaves: indent leaf objects and arrays
+    :param max_indent_level: the level up to which to indent
+    :param quoted_keys: quote keys which are :ref:`identifiers <identifiers>`
+    :param separators: the item and key separator
+    :param skipkeys: skip non-string keys
+    :param sort_keys: sort the keys of objects
+    :param trailing_comma: add a trailing comma when indented
+    :param types: a dictionary of :ref:`additional types <additional_types>`
+    :raises RecursionError: if the object is too deeply nested
+    :raises TypeError: for unserializable values
+    :raises ValueError: for invalid values
+    :return: JSON bytes
+
+    Example:
+        >>> import jsonyx as json
+        >>> json.dumpb("café")
+        b'"caf\xc3\xa9"\n'
+
+    .. tip:: Use :class:`jsonyx.Encoder` directly for better performance.
+    .. note:: The item separator is automatically stripped when indented.
+    .. warning:: Avoid specifying ABCs for ``types``, that is very slow.
+    .. seealso::
+
+        - :func:`jsonyx.write` for serializing to a file.
+        - :func:`jsonyx.dump` for serializing to an open file.
+        - :func:`jsonyx.dumps` for serializing to a string.
+        - :func:`jsonyx.loads` for deserializing from bytes.
+
+    """
+    return Encoder(
+        allow=allow,
+        check_circular=check_circular,
+        commas=commas,
+        end=end,
+        ensure_ascii=ensure_ascii,
+        formatters=formatters,
+        hook=hook,
+        indent=indent,
+        indent_leaves=indent_leaves,
+        max_indent_level=max_indent_level,
+        quoted_keys=quoted_keys,
+        separators=separators,
+        skipkeys=skipkeys,
+        sort_keys=sort_keys,
+        trailing_comma=trailing_comma,
+        types=types,
+    ).dumpb(obj, encoding)
 
 
 def dumps(
@@ -582,6 +673,7 @@ def dumps(
     .. seealso::
 
         - :func:`jsonyx.write` for serializing to a file.
+        - :func:`jsonyx.dumpb` for serializing to bytes.
         - :func:`jsonyx.dump` for serializing to an open file.
         - :func:`jsonyx.loads` for deserializing from a string.
 

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     Writer.__module__ = "io"
     _ClassInfo = type | tuple["_ClassInfo", ...]
     _Write = Callable[[str], Any]
-    _Encoder = Callable[[object, _Write | None], str]
+    _Encoder = Callable[[object, _Write | None, bool], str]
     _Formatter = Callable[[object], str]
     _Hook = Callable[[Any], Any]
     _StrPath = PathLike[str] | str
@@ -88,14 +88,23 @@ except ImportError:
         trailing_comma: bool,
     ) -> _Encoder:
         """Make JSON encoder."""
+        errors: str = "surrogatepass" if allow_surrogates else "strict"
         markers: set[int] | None = set() if check_circular else None
         if hook is None:
             def hook(obj: Any) -> Any:
                 return obj
 
         if not ensure_ascii:
-            def escape(s: str) -> str:
-                return s.translate(_ESCAPE_TABLE)
+            def escape(s: str, latin1: bool) -> str:
+                s = s.translate(_ESCAPE_TABLE)
+                if latin1:
+                    try:
+                        s = s.encode(errors=errors).decode("latin-1")
+                    except UnicodeEncodeError:
+                        msg: str = "Surrogates are not allowed"
+                        raise ValueError(msg) from None
+
+                return s
         else:
             def replace(match: Match[str]) -> str:
                 s: str = match.group()
@@ -112,7 +121,8 @@ except ImportError:
 
                 return f"\\u{uni:04x}"
 
-            def escape(s: str) -> str:
+            # pylint: disable-next=W0613
+            def escape(s: str, latin1: bool) -> str:  # ruff: ignore[ARG001]
                 s = s.translate(_ESCAPE_TABLE)
                 return _ASCII_ESCAPE_CHARS.sub(replace, s)
 
@@ -144,7 +154,11 @@ except ImportError:
             )
 
         def write_sequence(
-            seq: Any, write: _Write, indent_level: int, old_indent: str,
+            seq: Any,
+            write: _Write,
+            latin1: bool,
+            indent_level: int,
+            old_indent: str,
         ) -> None:
             if markers is not None:
                 if (markerid := id(seq)) in markers:
@@ -174,7 +188,9 @@ except ImportError:
                     write(current_item_separator)
 
                 try:
-                    write_value(value, write, indent_level, current_indent)
+                    write_value(
+                        value, write, latin1, indent_level, current_indent,
+                    )
                 except Exception as exc:
                     if (tb := exc.__traceback__) is not None:
                         exc.__traceback__ = tb.tb_next
@@ -195,6 +211,7 @@ except ImportError:
         def write_mapping(
             mapping: Any,
             write: _Write,
+            latin1: bool,
             indent_level: int,
             old_indent: str,
         ) -> None:
@@ -254,15 +271,20 @@ except ImportError:
                 if not quoted_keys and s.isidentifier() and (
                     not ensure_ascii or s.isascii()
                 ):
+                    if not ensure_ascii and latin1:
+                        s = escape(s, latin1)
+
                     write(s)
                 else:
                     write('"')
-                    write(escape(s))
+                    write(escape(s, latin1))
                     write('"')
 
                 write(key_separator)
                 try:
-                    write_value(value, write, indent_level, current_indent)
+                    write_value(
+                        value, write, latin1, indent_level, current_indent,
+                    )
                 except Exception as exc:
                     if (tb := exc.__traceback__) is not None:
                         exc.__traceback__ = tb.tb_next
@@ -281,7 +303,11 @@ except ImportError:
             write("}")
 
         def write_value(
-            obj: object, write: _Write, indent_level: int, current_indent: str,
+            obj: object,
+            write: _Write,
+            latin1: bool,
+            indent_level: int,
+            current_indent: str,
         ) -> None:
             obj = hook(obj)
             if obj is None:
@@ -290,7 +316,7 @@ except ImportError:
                 write("true" if obj else "false")
             elif isinstance(obj, (str, str_types)):
                 write('"')
-                write(escape(str(obj)))
+                write(escape(str(obj), latin1))
                 write('"')
             elif isinstance(obj, (float, float_types)):
                 write(encode_number(float_formatter(obj)))
@@ -298,7 +324,9 @@ except ImportError:
                 write(encode_number(int_formatter(obj)))
             elif isinstance(obj, (list, tuple, array_types)):
                 try:
-                    write_sequence(obj, write, indent_level, current_indent)
+                    write_sequence(
+                        obj, write, latin1, indent_level, current_indent,
+                    )
                 except Exception as exc:
                     if (tb := exc.__traceback__) is not None:
                         exc.__traceback__ = tb.tb_next
@@ -306,7 +334,9 @@ except ImportError:
                     raise
             elif isinstance(obj, (dict, frozendict, object_types)):
                 try:
-                    write_mapping(obj, write, indent_level, current_indent)
+                    write_mapping(
+                        obj, write, latin1, indent_level, current_indent,
+                    )
                 except Exception as exc:
                     if (tb := exc.__traceback__) is not None:
                         exc.__traceback__ = tb.tb_next
@@ -316,13 +346,13 @@ except ImportError:
                 msg: str = f"{type(obj).__name__} is not JSON serializable"
                 raise TypeError(msg)
 
-        def encoder(obj: object, write: _Write | None) -> str:
+        def encoder(obj: object, write: _Write | None, latin1: bool) -> str:
             io: StringIO = StringIO()
             if write is None:
                 write = io.write
 
             try:
-                write_value(obj, write, 0, "\n")
+                write_value(obj, write, latin1, 0, "\n")
             finally:
                 if markers is not None:
                     markers.clear()
@@ -475,22 +505,29 @@ class Encoder:
             '["filesystem API"]\n'
 
         """
-        with Path(filename).open("w", -1, encoding, self._errors) as fp:
-            self.dump(obj, fp, stream=stream)
+        if encoding == "utf-8":
+            with Path(filename).open("w", -1, "latin-1") as fp:
+                self.dump(obj, fp, stream=stream, latin1=True)
+        else:
+            with Path(filename).open("w", -1, encoding, self._errors) as fp:
+                self.dump(obj, fp, stream=stream)
 
     def dump(
         self,
         obj: object,
         fp: Writer[str] | None = None,
         *,
+        latin1: bool = False,
         stream: bool = False,
     ) -> None:
         r"""Serialize a Python object to an open JSON file.
 
         .. versionchanged:: 2.7 Added ``stream``.
+        .. versionchanged:: 2.8 Added ``latin1``.
 
         :param obj: a Python object
         :param fp: an open JSON file
+        :param latin1: write :python:`"latin-1"` encoded output
         :param stream: write the output incrementally
         :raises RecursionError: if the object is too deeply nested
         :raises TypeError: for unserializable values
@@ -525,9 +562,9 @@ class Encoder:
 
         try:
             if stream:
-                self._encoder(obj, fp.write)  # type: ignore
+                self._encoder(obj, fp.write, latin1)  # type: ignore
             else:
-                fp.write(self._encoder(obj, None))  # type: ignore
+                fp.write(self._encoder(obj, None, latin1))  # type: ignore
         except UnicodeEncodeError as exc:
             msg: str = f"(unicode error) {exc}"
             raise TruncatedSyntaxError(
@@ -550,7 +587,32 @@ class Encoder:
             '["foo", {"bar": ["baz", null, 1.0, 2]}]\n'
 
         """
-        return self._encoder(obj, None)
+        # ruff: ignore[FBT003]
+        return self._encoder(obj, None, False)
+
+    def dumpb(self, obj: object, encoding: str = "utf-8") -> bytes:
+        r"""Serialize a Python object to JSON bytes.
+
+        :param obj: a Python object
+        :param encoding: the JSON encoding
+        :raises RecursionError: if the object is too deeply nested
+        :raises TypeError: for unserializable values
+        :raises ValueError: for invalid values
+        :return: JSON bytes
+
+        Example:
+            >>> import jsonyx as json
+            >>> encoder = json.Encoder()
+            >>> encoder.dumpb("café")
+            b'"caf\xc3\xa9"\n'
+
+        """
+        if encoding == "utf-8":
+            # ruff: ignore[FBT003]
+            return self._encoder(obj, None, True).encode("latin-1")
+
+        # ruff: ignore[FBT003]
+        return self._encoder(obj, None, False).encode(encoding)
 
 
 Encoder.__module__ = "jsonyx"

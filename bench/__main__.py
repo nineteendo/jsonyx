@@ -217,6 +217,7 @@ _ENCODE_FUNCS: dict[str, _Func] = {
     "pyjsonyx": _make_dumpb(
         pyjsonyx.Encoder(end="", separators=(",", ":")).dumps,
     ),
+    "jsonyx (alt)": jsonyx.Encoder(end="", separators=(",", ":")).dumpb,
     # pylint: disable-next=I1101
     "fastsimdjson": fastsimdjson.dumpb,
     # pylint: disable-next=E1101
