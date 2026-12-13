@@ -76,8 +76,8 @@ Check if the correct version is installed
     jsonyx 2.8.0 (C extension)
 
 .. warning:: If the version number is followed by ``(Python)``, the performance
-    will be up to 58.20x slower for encoding, 190.50x for incremental encoding
-    and 83.53x for decoding, so make sure you have a
+    will be up to 57.63x slower for encoding, 189.80x for incremental encoding
+    and 86.91x for decoding, so make sure you have a
     `C compiler <https://wiki.python.org/moin/WindowsCompilers>`_ installed on
     Windows.
 
