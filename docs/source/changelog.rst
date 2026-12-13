@@ -39,7 +39,7 @@ jsonyx 2.6.0 (Nov 27, 2026)
 
 New Features:
     - Added :json:`"count"` to the :ref:`assert` operation
-    - Added support for comparing two relative paths to :ref:`filter`
+    - Added support for comparing two relative paths in a :ref:`filter`
     - Added the :ref:`swap` operation:
 
       .. code-block:: diff
@@ -59,7 +59,7 @@ New Features:
           -[{"op": "del", "path": "$.a"}, {"op": "del", "path": "$.b"}]
           +{"op": "del", "path": "$['a', 'b']"}
 
-    - Made ``?`` expand slices like ``{@}`` for :ref:`absolute_query`:
+    - Made ``?`` expand slices like ``{@}`` in an :ref:`absolute_query`:
 
       .. code-block:: diff
 
@@ -67,7 +67,7 @@ New Features:
           +{"op": "assert", "path": "$[::2]?", "expr": "@ == true"}
 
 Breaking Changes:
-    - Replaced tilde escapes with quote doubling for
+    - Replaced tilde escapes with quote doubling in a
       :ref:`query string <query_string>`:
 
       .. code-block:: diff
