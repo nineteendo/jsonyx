@@ -88,12 +88,13 @@ _ENCODE_CASES: dict[str, _Factory] = {
     "maximum float": lambda n: [1.7976931348623157e+308] * n,
 
     # integers
-    "32-bit (+) integer": lambda n: [1] * n,
-    "32-bit (-) integer": lambda n: [-1] * n,
-    "64-bit (+) integer": lambda n: [4294967296] * n,
-    "64-bit (-) integer": lambda n: [-4294967296] * n,
-    ">64-bit (+) integer": lambda n: [18446744073709551616] * n,
-    ">64-bit (-) integer": lambda n: [-18446744073709551616] * n,
+    "zero integer": lambda n: [0] * n,
+    "32-bit (+) integer": lambda n: [999999999] * n,
+    "32-bit (-) integer": lambda n: [-999999999] * n,
+    "64-bit (+) integer": lambda n: [999999999999999999] * n,
+    "64-bit (-) integer": lambda n: [-999999999999999999] * n,
+    ">64-bit (+) integer": lambda n: [99999999999999999999] * n,
+    ">64-bit (-) integer": lambda n: [-99999999999999999999] * n,
 
     # lists
     "empty list": lambda n: [[]] * n,  # type: ignore
@@ -166,12 +167,13 @@ _DECODE_CASES: dict[str, _Factory] = {
     ">maximum float": lambda n: _raw([b"1.7976931348623159e+308"] * n),
 
     # integers
-    "32-bit (+) integer": lambda n: _raw([b"1"] * n),
-    "32-bit (-) integer": lambda n: _raw([b"-1"] * n),
-    "64-bit (+) integer": lambda n: _raw([b"4294967296"] * n),
-    "64-bit (-) integer": lambda n: _raw([b"-4294967296"] * n),
-    ">64-bit (+) integer": lambda n: _raw([b"18446744073709551616"] * n),
-    ">64-bit (-) integer": lambda n: _raw([b"-18446744073709551616"] * n),
+    "zero integer": lambda n: _raw([b"0"] * n),
+    "32-bit (+) integer": lambda n: _raw([b"999999999"] * n),
+    "32-bit (-) integer": lambda n: _raw([b"-999999999"] * n),
+    "64-bit (+) integer": lambda n: _raw([b"9999999999999999999"] * n),
+    "64-bit (-) integer": lambda n: _raw([b"-9999999999999999999"] * n),
+    ">64-bit (+) integer": lambda n: _raw([b"99999999999999999999"] * n),
+    ">64-bit (-) integer": lambda n: _raw([b"-99999999999999999999"] * n),
 
     # lists
     "empty list": lambda n: _raw([b"[]"] * n),

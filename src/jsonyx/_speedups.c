@@ -1810,6 +1810,13 @@ encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *wri
     return write_char(writer, writefunc, s->string_delimiter, '"');
 }
 
+static const char digit_pairs[201] =
+    "0001020304050607080910111213141516171819"
+    "2021222324252627282930313233343536373839"
+    "4041424344454647484950515253545556575859"
+    "6061626364656667686970717273747576777879"
+    "8081828384858687888990919293949596979899";
+
 static int
 encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
                        _PyUnicodeWriter *writer, PyObject *writefunc,
@@ -1859,22 +1866,24 @@ encoder_listencode_obj(PyEncoderObject *s, PyObject *markers,
                    sign) (10 ** 18 - 1 < 2 ** 63 <= 10 ** 19 - 1) */
                 char buffer[20];
                 char *p = buffer + sizeof(buffer);
-                if (value < 0) {
-                    unsigned long long n = (unsigned long long)(-(value + 1)) + 1;
-                    do {
-                        *--p = '0' + (n % 10);
-                        n /= 10;
-                    } while (n);
-                    *--p = '-';
+                unsigned long long n = value < 0
+                    ? (unsigned long long)(-(value + 1)) + 1
+                    : (unsigned long long)value;
+                while (n >= 100) {
+                    p -= 2;
+                    memcpy(p, digit_pairs + 2 * (n % 100), 2);
+                    n /= 100;
+                }
+                if (n >= 10) {
+                    p -= 2;
+                    memcpy(p, digit_pairs + 2 * n, 2);
                 }
                 else {
-                    unsigned long long n = (unsigned long long)value;
-                    do {
-                        *--p = '0' + (n % 10);
-                        n /= 10;
-                    } while (n);
+                    *--p = (char)('0' + n);
                 }
-
+                if (value < 0) {
+                    *--p = '-';
+                }
                 return write_ASCII_string(writer, writefunc, NULL, p, (Py_ssize_t)(buffer + sizeof(buffer) - p));
             }
 #endif
