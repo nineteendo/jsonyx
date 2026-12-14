@@ -11,12 +11,6 @@
 #define _Py_EnterRecursiveCall Py_EnterRecursiveCall
 #define _Py_LeaveRecursiveCall Py_LeaveRecursiveCall
 
-#ifdef Py_DEBUG
-#define Py_ASSERT(cond) assert(cond)
-#else
-#define Py_ASSERT(cond) do {} while(0)
-#endif
-
 #if SIZEOF_VOID_P > 4
 #define Py_SEEN_FLAG (1 << 30)
 #else
@@ -186,10 +180,11 @@ _skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr, const vo
 }
 
 #define ADD_MULTIPLE(a, n, b) do {                                                \
-        if (b > (PY_SSIZE_T_MAX - a) / n) {                                       \
+        if (SIZEOF_SIZE_T < 8 && b > (PY_SSIZE_T_MAX - a) / n) {                  \
             PyErr_SetString(PyExc_OverflowError, "string is too long to escape"); \
             return NULL;                                                          \
         }                                                                         \
+        assert(b <= (PY_SSIZE_T_MAX - a) / n);                                    \
         a += n*b;                                                                 \
     } while (0)
 
@@ -283,7 +278,7 @@ ascii_escape_unicode(PyEncoderObject *s, PyObject *pystr)
             }
         }
     }
-    Py_ASSERT(_PyUnicode_CheckConsistency(rval, 1));
+    assert(_PyUnicode_CheckConsistency(rval, 1));
     return rval;
 }
 
@@ -368,12 +363,12 @@ escape_unicode(PyObject *pystr)
         ENCODE_OUTPUT;
     } else {
         Py_UCS4 *output = PyUnicode_4BYTE_DATA(rval);
-        Py_ASSERT(kind == PyUnicode_4BYTE_KIND);
+        assert(kind == PyUnicode_4BYTE_KIND);
         ENCODE_OUTPUT;
     }
 #undef ENCODE_OUTPUT
 
-    Py_ASSERT(_PyUnicode_CheckConsistency(rval, 1));
+    assert(_PyUnicode_CheckConsistency(rval, 1));
     return rval;
 }
 
@@ -580,7 +575,7 @@ scanstring_unicode(PyScannerObject *s, PyObject *filename, PyObject *pystr, cons
         }
     }
 
-    Py_ASSERT(end < len && PyUnicode_READ(kind, str, end) == '"');
+    assert(end < len && PyUnicode_READ(kind, str, end) == '"');
     if (rval == NULL) {
         goto bail;
     }
@@ -796,7 +791,7 @@ _parse_object_unicode(PyScannerObject *s, PyObject *memo, PyObject *filename, Py
         }
     }
 
-    Py_ASSERT(idx < len && PyUnicode_READ(kind, str, idx) == '}');
+    assert(idx < len && PyUnicode_READ(kind, str, idx) == '}');
     *next_idx_ptr = idx + 1;
 
     if (use_pairs) {
@@ -895,7 +890,7 @@ _parse_array_unicode(PyScannerObject *s, PyObject *memo, PyObject *filename, PyO
         }
     }
 
-    Py_ASSERT(idx < len && PyUnicode_READ(kind, str, idx) == ']');
+    assert(idx < len && PyUnicode_READ(kind, str, idx) == ']');
     *next_idx_ptr = idx + 1;
     if (s->array_hook != (PyObject *)&PyList_Type) {
         Py_SETREF(rval, PyObject_CallOneArg(s->array_hook, rval));
@@ -1497,8 +1492,8 @@ update_indent_cache(PyEncoderObject *s,
     PyObject *newline_indent = NULL;
     PyObject *separator_indent = NULL;
 
-    Py_ASSERT(indent_level * 2 == PyList_GET_SIZE(indent_cache) + 1);
-    Py_ASSERT(indent_level > 0);
+    assert(indent_level * 2 == PyList_GET_SIZE(indent_cache) + 1);
+    assert(indent_level > 0);
     newline_indent = PyList_GET_ITEM(indent_cache, (indent_level - 1)*2);
     newline_indent = PyUnicode_Concat(newline_indent, s->indent);
     if (newline_indent == NULL) {
@@ -2326,7 +2321,7 @@ encoder_listencode_mapping(PyEncoderObject *s, PyObject *markers,
         separator = s->long_item_separator; // borrowed reference
     }
     else {
-        Py_ASSERT(s->indent != Py_None);
+        assert(s->indent != Py_None);
         indent_level++;
         if (update_indent_cache(s, indent_level, indent_cache) < 0) {
             goto bail;
@@ -2518,7 +2513,7 @@ encoder_listencode_sequence(PyEncoderObject *s, PyObject *markers,
         separator = s->long_item_separator; // borrowed reference
     }
     else {
-        Py_ASSERT(s->indent != Py_None);
+        assert(s->indent != Py_None);
         indent_level++;
         if (update_indent_cache(s, indent_level, indent_cache) < 0) {
             goto bail;
