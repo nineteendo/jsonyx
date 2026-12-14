@@ -13,8 +13,8 @@ Changelog
 jsonyx 2.x
 ----------
 
-jsonyx 2.8.0 (unreleased)
-^^^^^^^^^^^^^^^^^^^^^^^^^
+jsonyx 2.8.0 (Dec 14, 2026)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Improvements:
     - Sped up compact encoding
