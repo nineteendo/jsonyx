@@ -11,12 +11,15 @@ Replicating the default behaviour of :mod:`json`
      >>> json.dump(
      ...     obj,
      ...     fp,
-    +...     allow=json.allow.NAN_AND_INFINITY | json.allow.NON_STR_KEYS | json.allow.SURROGATES,
+    +...     allow=(
+    +...         json.allow.NAN_AND_INFINITY | json.allow.NON_STR_KEYS
+    +...         | json.allow.SURROGATES
+    +...     ),
     +...     end="",
     +...     ensure_ascii=True,
     +...     stream=True
      ... )
-    +>>> json.load(
+     >>> json.load(
      ...     fp,
     +...     allow=json.allow.NAN_AND_INFINITY | json.allow.SURROGATES,
     +...     cache_keys=True
