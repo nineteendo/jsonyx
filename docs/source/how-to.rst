@@ -1,6 +1,27 @@
 How-to Guide
 ============
 
+Replicating the default behaviour of :mod:`json`
+------------------------------------------------
+
+.. code-block:: diff
+
+    ->>> import json
+    +>>> import jsonyx as json
+     >>> json.dump(
+     ...     obj,
+     ...     fp,
+    +...     allow=json.allow.NAN_AND_INFINITY | json.allow.NON_STR_KEYS | json.allow.SURROGATES,
+    +...     end="",
+    +...     ensure_ascii=True,
+    +...     stream=True
+     ... )
+    +>>> json.load(
+     ...     fp,
+    +...     allow=json.allow.NAN_AND_INFINITY | json.allow.SURROGATES,
+    +...     cache_keys=True
+     ... )
+
 Encoding and decoding protocol-based objects
 --------------------------------------------
 
