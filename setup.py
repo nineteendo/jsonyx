@@ -31,6 +31,7 @@ if __name__ == "__main__":
             ["src/jsonyx/_speedups.c", "zmij/zmij.c"],
             ["ffc.h", "zmij"],
             extra_compile_args=_EXTRA_COMPILE_ARGS,
+            depends=["ffc.h/ffc.h", "zmij/zmij-c.h"],
             optional=True,
         )],
         classifiers=[
