@@ -98,6 +98,8 @@ typedef struct _PyEncoderObject {
     int allow_non_str_keys;
     int allow_surrogates;
     int check_circular;
+    int compact_key_separator;
+    int compact_item_separator;
     int ensure_ascii;
     int indent_leaves;
     int quoted_keys;
@@ -1436,6 +1438,8 @@ encoder_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
     s->allow_non_str_keys = allow_non_str_keys;
     s->allow_surrogates = allow_surrogates;
     s->check_circular = check_circular;
+    s->compact_key_separator = PyUnicode_CompareWithASCIIString(key_separator, ":") == 0;
+    s->compact_item_separator = indent == Py_None && PyUnicode_CompareWithASCIIString(long_item_separator, ",") == 0;
     s->ensure_ascii = ensure_ascii;
     s->indent_leaves = indent_leaves;
     s->quoted_keys = quoted_keys;
@@ -2127,8 +2131,15 @@ encoder_encode_key_value(PyEncoderObject *s, PyObject *markers,
         return -1;
     }
 
-    if (write_str(writer, writefunc, s->key_separator) < 0) {
-        return -1;
+    if (s->compact_key_separator) {
+        if (write_char(writer, writefunc, s->key_separator, ':') < 0) {
+            return -1;
+        }
+    }
+    else {
+        if (write_str(writer, writefunc, s->key_separator) < 0) {
+            return -1;
+        }
     }
     if (encoder_listencode_obj(s, markers, writer, writefunc, value, indent_level, indent_cache) < 0) {
         return -1;
@@ -2447,6 +2458,10 @@ _encoder_encode_sequence_lock_held(PyEncoderObject *s, PyObject *markers,
             if (indented &&
                 write_str(writer, writefunc, PyList_GET_ITEM(indent_cache, indent_level * 2)) < 0)
             {
+                goto bail;
+            }
+        } else if (s->compact_item_separator) {
+            if (write_char(writer, writefunc, separator, ',') < 0) {
                 goto bail;
             }
         } else {
