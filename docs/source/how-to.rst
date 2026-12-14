@@ -4,6 +4,11 @@ How-to Guide
 Replicating the default behaviour of :mod:`json`
 ------------------------------------------------
 
+.. versionchanged:: 2.0 Added :data:`jsonyx.allow.NON_STR_KEYS`
+.. versionchanged:: 2.2 Added ``cache_keys`` (default :python:`False` instead
+    of :python:`True`)
+.. versionchanged:: 2.7 Added ``stream``
+
 .. code-block:: diff
 
     ->>> import json
