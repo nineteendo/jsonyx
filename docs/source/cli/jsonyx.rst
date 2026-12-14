@@ -27,7 +27,7 @@ Example
     jsonyx 2.8.0 (C extension)
 
 .. warning:: If the version number is followed by ``(Python)``, the performance
-    will be up to 57.63x slower for encoding, 189.80x for incremental encoding
-    and 86.91x for decoding, so make sure you have a
+    will be up to 58.63x slower for encoding, 175.75x for incremental encoding
+    and 81.15x for decoding, so make sure you have a
     `C compiler <https://wiki.python.org/moin/WindowsCompilers>`_ installed on
     Windows.
