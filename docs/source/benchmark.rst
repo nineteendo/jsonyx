@@ -977,7 +977,7 @@ Measures the time to decode :class:`bytes` (compact UTF-8 if not specified).
 .. tab:: Python 3.15.2
 
     .. [#a1] integer exceeds 64-bit range
-    .. [#a2] overflow, reparsed with :mod:`json`
+    .. [#a2] see :issue:`simdjson/fastpysimdjson#34`
     .. [#a3] overflow
 
 .. only:: not latex
@@ -985,29 +985,29 @@ Measures the time to decode :class:`bytes` (compact UTF-8 if not specified).
     .. tab:: Python 3.14.8
 
         .. [#b1] integer exceeds 64-bit range
-        .. [#b2] overflow, reparsed with :mod:`json`
+        .. [#b2] see :issue:`simdjson/fastpysimdjson#34`
         .. [#b3] overflow
 
     .. tab:: Python 3.13.16
 
         .. [#c1] integer exceeds 64-bit range
-        .. [#c2] overflow, reparsed with :mod:`json`
+        .. [#c2] see :issue:`simdjson/fastpysimdjson#34`
         .. [#c3] overflow
 
     .. tab:: Python 3.12.15
 
         .. [#d1] integer exceeds 64-bit range
-        .. [#d2] overflow, reparsed with :mod:`json`
+        .. [#d2] see :issue:`simdjson/fastpysimdjson#34`
         .. [#d3] overflow
 
     .. tab:: Python 3.11.17
 
         .. [#e1] integer exceeds 64-bit range
-        .. [#e2] overflow, reparsed with :mod:`json`
+        .. [#e2] see :issue:`simdjson/fastpysimdjson#34`
         .. [#e3] overflow
 
     .. tab:: Python 3.10.22
 
         .. [#f1] integer exceeds 64-bit range
-        .. [#f2] overflow, reparsed with :mod:`json`
+        .. [#f2] see :issue:`simdjson/fastpysimdjson#34`
         .. [#f3] overflow
