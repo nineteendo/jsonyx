@@ -17,7 +17,7 @@ else:
 if __name__ == "__main__":
     setup(
         name="jsonyx",
-        version="2.8.0",
+        version="2.8.0.post1",
         description="Customizable JSON library for Python",
         long_description=Path("README.md").read_text(encoding="utf-8"),
         long_description_content_type="text/markdown",
@@ -51,6 +51,7 @@ if __name__ == "__main__":
             "Programming Language :: Python :: Free Threading",
         ],
         license="LGPL-3.0",
+        license_files=["LICENSE", "ffc.h/LICENSE-MIT", "zmij/LICENSE"],
         keywords=["python", "json", "json-parser"],
         package_dir={"": "src"},
         # setuptools arguments
