@@ -13,6 +13,15 @@ Changelog
 jsonyx 2.x
 ----------
 
+jsonyx 2.9.0 (unreleased)
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+New Features:
+    - Added ``latin1`` to :func:`jsonyx.loads` and
+      :meth:`jsonyx.Decoder.loads`.
+    - Added :class:`bytearray` and :class:`bytes` support to
+      :exc:`jsonyx.TruncatedSyntaxError` and :exc:`jsonyx.JSONSyntaxError`.
+
 jsonyx 2.8.0 (Dec 14, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

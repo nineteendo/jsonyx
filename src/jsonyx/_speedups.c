@@ -456,7 +456,7 @@ scanner_scan_string(PyScannerObject *s, PyObject *filename, PyObject *pystr, con
             // Fast path for simple case.
             // DO NOT REMOVE: https://github.com/nineteendo/jsonyx/issues/33
             if (writer.buffer == NULL) {
-                rval = PyUnicode_Substring(pystr, end, next);
+                rval = PyUnicode_FromKindAndData(kind, (char*)str + kind * end, next - end);
                 end = next;
                 break;
             }
@@ -468,7 +468,13 @@ scanner_scan_string(PyScannerObject *s, PyObject *filename, PyObject *pystr, con
 
         /* Pick up this chunk if it's not zero length */
         if (next != end) {
-            if (_PyUnicodeWriter_WriteSubstring(&writer, pystr, end, next) < 0) {
+            rval = PyUnicode_FromKindAndData(kind, (char*)str + kind * end, next - end);
+            if (rval == NULL) {
+                goto bail;
+            }
+            int rv = _PyUnicodeWriter_WriteStr(&writer, rval);
+            Py_DECREF(rval);
+            if (rv < 0) {
                 goto bail;
             }
         }
@@ -687,6 +693,9 @@ scanner_scan_object(PyScannerObject *s, PyObject *memo, PyObject *filename, PyOb
             /* read key */
             if (PyUnicode_READ(kind, str, idx) == '"') {
                 key = scanner_scan_string(s, filename, pystr, str, kind, len, idx + 1, &next_idx);
+                if (key == NULL) {
+                    goto bail;
+                }
             }
             else if (!Py_UNICODE_ISALPHA(PyUnicode_READ(kind, str, idx))
                      && PyUnicode_READ(kind, str, idx) != '_'
@@ -704,7 +713,10 @@ scanner_scan_object(PyScannerObject *s, PyObject *memo, PyObject *filename, PyOb
                 {
                     next_idx++;
                 }
-                key = PyUnicode_Substring(pystr, idx, next_idx);
+                key = PyUnicode_FromKindAndData(kind, (char*)str + kind * idx, next_idx - idx);
+                if (key == NULL) {
+                    goto bail;
+                }
                 if (!PyUnicode_IsIdentifier(key)) {
                     raise_errmsg("Expecting key", filename, pystr, idx, 0);
                     goto bail;
@@ -713,9 +725,6 @@ scanner_scan_object(PyScannerObject *s, PyObject *memo, PyObject *filename, PyOb
                     raise_errmsg("Unquoted keys are not allowed", filename, pystr, idx, next_idx);
                     goto bail;
                 }
-            }
-            if (key == NULL) {
-                goto bail;
             }
             if (memo != Py_None) {
                 new_key = PyDict_SetDefault(memo, key, key);
@@ -1287,13 +1296,29 @@ scanner_call(PyObject *op, PyObject *args, PyObject *kwds)
     Py_ssize_t idx = 0;
     Py_ssize_t next_idx = -1;
     static char *kwlist[] = {"filename", "string", NULL};
-    if (!PyArg_ParseTupleAndKeywords(args, kwds, "UU:scanner", kwlist, &filename, &pystr)) {
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "UO:scanner", kwlist, &filename, &pystr)) {
         return NULL;
     }
-    str = PyUnicode_DATA(pystr);
-    kind = PyUnicode_KIND(pystr);
-    len = PyUnicode_GET_LENGTH(pystr);
-    if (len > 0 && PyUnicode_READ_CHAR(pystr, 0) == L'\ufeff') {
+    if (PyUnicode_Check(pystr)) {
+        str = PyUnicode_DATA(pystr);
+        kind = PyUnicode_KIND(pystr);
+        len = PyUnicode_GET_LENGTH(pystr);
+    }
+    else if (PyBytes_Check(pystr)) {
+        str = PyBytes_AS_STRING(pystr);
+        kind = PyUnicode_1BYTE_KIND;
+        len = PyBytes_GET_SIZE(pystr);
+    }
+    else if (PyByteArray_Check(pystr)) {
+        str = PyByteArray_AS_STRING(pystr);
+        kind = PyUnicode_1BYTE_KIND;
+        len = PyByteArray_GET_SIZE(pystr);
+    }
+    else {
+        PyErr_SetString(PyExc_TypeError, "expected str, bytes or bytearray");
+        return NULL;
+    }
+    if (len > 0 && PyUnicode_READ(kind, str, 0) == L'\ufeff') {
         raise_errmsg("Unexpected UTF-8 BOM", filename, pystr, 0, 1);
         return NULL;
     }

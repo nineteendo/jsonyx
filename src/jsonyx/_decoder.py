@@ -31,7 +31,7 @@ if TYPE_CHECKING:
             """Read string."""
 
     Reader.__module__ = "io"
-    _Scanner = Callable[[str, str], Any]
+    _Scanner = Callable[[str, bytearray | bytes | str], Any]
     _StrPath = PathLike[str] | str
     _Hook = Callable[[Any], Any]
 
@@ -125,6 +125,8 @@ class TruncatedSyntaxError(SyntaxError):
     """Syntax error truncated to fit within the terminal width.
 
     .. versionadded:: 2.0
+    .. versionchanged:: 2.9 Added :class:`bytearray` and :class:`bytes`
+        support.
 
     :param msg: an error message
     :param filename: the path to the file
@@ -149,9 +151,17 @@ class TruncatedSyntaxError(SyntaxError):
     """
 
     def __init__(
-        self, msg: str, filename: str, doc: str, start: int = 0, end: int = 0,
+        self,
+        msg: str,
+        filename: str,
+        doc: bytearray | bytes | str,
+        start: int = 0,
+        end: int = 0,
     ) -> None:
         """Create a new truncated syntax error."""
+        if not isinstance(doc, str):
+            doc = doc.decode("latin-1")
+
         lineno: int = (
             doc.count("\n", 0, start)
             + doc.count("\r", 0, start)
@@ -216,6 +226,9 @@ TruncatedSyntaxError.__module__ = "jsonyx"
 
 class JSONSyntaxError(TruncatedSyntaxError):
     """JSON (query) syntax error truncated to fit within the terminal width.
+
+    .. versionchanged:: 2.9 Added :class:`bytearray` and :class:`bytes`
+        support.
 
     :param msg: an error message
     :param filename: the path to the file
@@ -626,7 +639,10 @@ except ImportError:
 
             return value, end
 
-        def scanner(filename: str, s: str) -> Any:
+        def scanner(filename: str, s: bytearray | bytes | str) -> Any:
+            if not isinstance(s, str):
+                s = s.decode("latin-1")
+
             if s.startswith("\ufeff"):
                 msg: str = "Unexpected UTF-8 BOM"
                 raise _errmsg(msg, filename, s, 0, 1)
@@ -746,17 +762,26 @@ class Decoder:
 
         """
         if name := getattr(fp, "name", None):
-            return self.loads(fp.read(), filename=Path(root) / name)
+            filename: str = Path(root) / name
+        else:
+            filename = "<string>"
 
-        return self.loads(fp.read())
+        return self.loads(fp.read(), filename=filename)
 
     def loads(
-        self, s: bytearray | bytes | str, *, filename: _StrPath = "<string>",
+        self,
+        s: bytearray | bytes | str,
+        *,
+        filename: _StrPath = "<string>",
+        latin1: bool = False,
     ) -> Any:
         r"""Deserialize a JSON string or bytes to a Python object.
 
+        .. versionchanged:: 2.9 Added ``latin1``.
+
         :param s: a JSON string or bytes
         :param filename: the path to the JSON file
+        :param latin1: decode :python:`"latin-1"` encoded input
         :raises RecursionError: if the JSON string is too deeply nested
         :raises TruncatedSyntaxError: when failing to decode the string
         :raises ValueError: if a number is too big
@@ -784,7 +809,7 @@ class Decoder:
         if not filename.startswith("<") and not filename.endswith(">"):
             filename = realpath(filename)
 
-        if not isinstance(s, str):
+        if not latin1 and not isinstance(s, str):
             encoding = detect_encoding(s)
             try:
                 s = s.decode(encoding, self._errors)  # type: ignore
