@@ -22,7 +22,7 @@ __all__: list[str] = [
     "select_nodes",
     "write",
 ]
-__version__: str = "2.8.0"
+__version__: str = "2.9.0"
 
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
@@ -221,18 +221,21 @@ def loads(
     cache_keys: bool = False,
     filename: _StrPath = "<string>",
     hooks: dict[str, _Hook] | None = None,
+    latin1: bool = False,
 ) -> Any:
     r"""Deserialize a JSON string or bytes to a Python object.
 
     .. versionchanged:: 2.0 Replaced ``use_decimal`` with ``hooks``.
     .. versionchanged:: 2.2 Added ``cache_keys`` (default :python:`False`
         instead of :python:`True`).
+    .. versionchanged:: 2.9 Added ``latin1``.
 
     :param s: a JSON string or bytes
     :param allow: the JSON deviations from :mod:`jsonyx.allow`
     :param cache_keys: re-use the keys of objects
     :param filename: the path to the JSON file
     :param hooks: the :ref:`hooks <decoding_hooks>` used for transforming data
+    :param latin1: decode :python:`"latin-1"` encoded input
     :raises RecursionError: if the JSON string is too deeply nested
     :raises TruncatedSyntaxError: when failing to decode the string
     :raises ValueError: if a number is too big
@@ -262,7 +265,7 @@ def loads(
     """
     return Decoder(
         allow=allow, cache_keys=cache_keys, hooks=hooks,
-    ).loads(s, filename=filename)
+    ).loads(s, filename=filename, latin1=latin1)
 
 
 def write(

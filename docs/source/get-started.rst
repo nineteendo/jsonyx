@@ -73,7 +73,7 @@ Check if the correct version is installed
 .. code-block:: console
 
     $ jsonyx --version
-    jsonyx 2.8.0 (C extension)
+    jsonyx 2.9.0 (C extension)
 
 .. warning:: If the version number is followed by ``(Python)``, the performance
     will be up to 58.63x slower for encoding, 175.75x for incremental encoding

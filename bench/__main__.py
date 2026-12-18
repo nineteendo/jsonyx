@@ -273,7 +273,7 @@ def _run_benchmark(
                         break
 
                     n *= 2
-            except (ValueError, TypeError):
+            except (ValueError, SyntaxError, TypeError):
                 times[lib] = inf
 
         speedups.append(times["pyjsonyx"] / times["jsonyx"])
