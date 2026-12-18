@@ -35,9 +35,17 @@ if TYPE_CHECKING:
     _Factory = Callable[[int], Any]
 
 
-def _raw(obj: bytes | list[bytes], encoding: str = "utf-8") -> bytes:
+def _raw(
+    obj: bytes | list[bytes],
+    encoding: str = "utf-8",
+    *,
+    recursive: bool = False,
+) -> bytes:
     if isinstance(obj, bytes):
         return '"'.encode(encoding) + obj + '"'.encode(encoding)
+
+    if recursive:
+        obj = [_raw(value) for value in obj]
 
     return (
         "[".encode(encoding)
@@ -62,10 +70,10 @@ _ENCODE_CASES: dict[str, _Factory] = {
     "copy 21-bit character": lambda n: '"' + "\U00010000" * n,
 
     # mixed-width characters
-    "7-in-16-bit character": lambda n: "\u0020" * n + "\u0100",
-    "7-in-32-bit character": lambda n: "\u0020" * n + "\U00010000",
-    "11-in-32-bit character": lambda n: "\u0100" * n + "\U00010000",
-    "16-in-32-bit character": lambda n: "\u0800" * n + "\U00010000",
+    "7-in-16-bit character": lambda n: ["\u0020" * n, "\u0100"],
+    "7-in-32-bit character": lambda n: ["\u0020" * n, "\U00010000"],
+    "11-in-32-bit character": lambda n: ["\u0100" * n, "\U00010000"],
+    "16-in-32-bit character": lambda n: ["\u0800" * n, "\U00010000"],
 
     # escapes
     "double quote escape": lambda n: '"' * n,
@@ -124,13 +132,17 @@ _DECODE_CASES: dict[str, _Factory] = {
     "copy 21-bit character": lambda n: _raw(rb"\"" + b"\xf0\x90\x80\x80" * n),
 
     # mixed-width characters
-    "7-in-16-bit character": lambda n: _raw(b"\x20" * n + b"\xc4\x80"),
-    "7-in-32-bit character": lambda n: _raw(b"\x20" * n + b"\xf0\x90\x80\x80"),
+    "7-in-16-bit character": lambda n: _raw(
+        [b"\x20" * n, b"\xc4\x80"], recursive=True,
+    ),
+    "7-in-32-bit character": lambda n: _raw(
+        [b"\x20" * n, b"\xf0\x90\x80\x80"], recursive=True,
+    ),
     "11-in-32-bit character": lambda n: _raw(
-        b"\xc4\x80" * n + b"\xf0\x90\x80\x80",
+        [b"\xc4\x80" * n, b"\xf0\x90\x80\x80"], recursive=True,
     ),
     "16-in-32-bit character": lambda n: _raw(
-        b"\xe0\xa0\x80" * n + b"\xf0\x90\x80\x80",
+        [b"\xe0\xa0\x80" * n, b"\xf0\x90\x80\x80"], recursive=True,
     ),
 
     # non utf-8 encoding
