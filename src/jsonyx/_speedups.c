@@ -687,6 +687,9 @@ scanner_scan_object(PyScannerObject *s, PyObject *memo, PyObject *filename, PyOb
             /* read key */
             if (PyUnicode_READ(kind, str, idx) == '"') {
                 key = scanner_scan_string(s, filename, pystr, str, kind, len, idx + 1, &next_idx);
+                if (key == NULL) {
+                    goto bail;
+                }
             }
             else if (!Py_UNICODE_ISALPHA(PyUnicode_READ(kind, str, idx))
                      && PyUnicode_READ(kind, str, idx) != '_'
@@ -705,6 +708,9 @@ scanner_scan_object(PyScannerObject *s, PyObject *memo, PyObject *filename, PyOb
                     next_idx++;
                 }
                 key = PyUnicode_Substring(pystr, idx, next_idx);
+                if (key == NULL) {
+                    goto bail;
+                }
                 if (!PyUnicode_IsIdentifier(key)) {
                     raise_errmsg("Expecting key", filename, pystr, idx, 0);
                     goto bail;
@@ -713,9 +719,6 @@ scanner_scan_object(PyScannerObject *s, PyObject *memo, PyObject *filename, PyOb
                     raise_errmsg("Unquoted keys are not allowed", filename, pystr, idx, next_idx);
                     goto bail;
                 }
-            }
-            if (key == NULL) {
-                goto bail;
             }
             if (memo != Py_None) {
                 new_key = PyDict_SetDefault(memo, key, key);
@@ -1293,7 +1296,7 @@ scanner_call(PyObject *op, PyObject *args, PyObject *kwds)
     str = PyUnicode_DATA(pystr);
     kind = PyUnicode_KIND(pystr);
     len = PyUnicode_GET_LENGTH(pystr);
-    if (len > 0 && PyUnicode_READ_CHAR(pystr, 0) == L'\ufeff') {
+    if (len > 0 && PyUnicode_READ(kind, str, 0) == L'\ufeff') {
         raise_errmsg("Unexpected UTF-8 BOM", filename, pystr, 0, 1);
         return NULL;
     }
