@@ -16,6 +16,10 @@ jsonyx 2.x
 jsonyx 2.9.0 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Improvements:
+    - Sped up encoding a :class:`float` incrementally
+    - Sped up encoding a :class:`int` incrementally on Python 3.15 and below
+
 Breaking Changes:
     - Removed :exc:`!jsonyx.TruncatedSyntaxError`
 

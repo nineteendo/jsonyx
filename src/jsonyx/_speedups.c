@@ -14,6 +14,22 @@
 #define Py_SEEN_FLAG (1 << 29)
 #endif
 
+PyObject*
+_PyUnicode_FromASCII(const char *str, Py_ssize_t len)
+{
+    if (len <= 1) {
+        assert(len == 0 || (unsigned char)str[0] < 128);
+        return PyUnicode_FromKindAndData(1, str, len);
+    }
+    PyObject *pystr = PyUnicode_New(len, 127);
+    if (!pystr) {
+        return NULL;
+    }
+    memcpy(PyUnicode_1BYTE_DATA(pystr), (const unsigned char *)str, len);
+    assert(_PyUnicode_CheckConsistency(pystr, 1));
+    return pystr;
+}
+
 #if PY_VERSION_HEX < 0x030F0000
 #define PyAnyDict_Check PyDict_Check
 #define PyAnyDict_CheckExact PyDict_CheckExact
@@ -1206,7 +1222,7 @@ scanner_scan_obj(PyScannerObject *s, PyObject *memo, PyObject *filename, PyObjec
                 }
                 *next_idx_ptr = idx + 3;
                 if (s->float_hook != (PyObject *)&PyFloat_Type) {
-                    res = PyUnicode_FromStringAndSize("NaN", 3);
+                    res = _PyUnicode_FromASCII("NaN", 3);
                     if (res == NULL) {
                         return NULL;
                     }
@@ -1233,7 +1249,7 @@ scanner_scan_obj(PyScannerObject *s, PyObject *memo, PyObject *filename, PyObjec
                 }
                 *next_idx_ptr = idx + 8;
                 if (s->float_hook != (PyObject *)&PyFloat_Type) {
-                    res = PyUnicode_FromStringAndSize("Infinity", 8);
+                    res = _PyUnicode_FromASCII("Infinity", 8);
                     if (res == NULL) {
                         return NULL;
                     }
@@ -1261,7 +1277,7 @@ scanner_scan_obj(PyScannerObject *s, PyObject *memo, PyObject *filename, PyObjec
                     return NULL;
                 }
                 if (s->float_hook != (PyObject *)&PyFloat_Type) {
-                    res = PyUnicode_FromStringAndSize("-Infinity", 9);
+                    res = _PyUnicode_FromASCII("-Infinity", 9);
                     if (res == NULL) {
                         return NULL;
                     }
@@ -1434,15 +1450,15 @@ encoder_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
         &skipkeys, &sort_keys, &trailing_comma))
         return NULL;
 
-    null_literal = PyUnicode_FromStringAndSize("null", 4);
+    null_literal = _PyUnicode_FromASCII("null", 4);
     if (null_literal == NULL) {
         goto bail;
     }
-    true_literal = PyUnicode_FromStringAndSize("true", 4);
+    true_literal = _PyUnicode_FromASCII("true", 4);
     if (true_literal == NULL) {
         goto bail;
     }
-    false_literal = PyUnicode_FromStringAndSize("false", 5);
+    false_literal = _PyUnicode_FromASCII("false", 5);
     if (false_literal == NULL) {
         goto bail;
     }
@@ -1597,7 +1613,7 @@ write_ASCII_string(_PyUnicodeWriter *writer, PyObject *writefunc, PyObject *pyst
         encoded = Py_NewRef(pystr);
     }
     else {
-        encoded = PyUnicode_FromStringAndSize(str, len);
+        encoded = _PyUnicode_FromASCII(str, len);
         if (encoded == NULL) {
             return -1;
         }
@@ -1728,17 +1744,17 @@ encoder_encode_float_exact(PyEncoderObject *s, PyObject *obj)
     if (isfinite(i)) {
         char buf[zmij_double_buffer_size];
         char *end = zmij_detail_write(i, buf);
-        return PyUnicode_FromStringAndSize(buf, (Py_ssize_t)(end - buf));
+        return _PyUnicode_FromASCII(buf, (Py_ssize_t)(end - buf));
     }
     PyObject *encoded;
     if (i > 0) {
-        encoded = PyUnicode_FromStringAndSize("Infinity", 8);
+        encoded = _PyUnicode_FromASCII("Infinity", 8);
     }
     else if (i < 0) {
-        encoded = PyUnicode_FromStringAndSize("-Infinity", 9);
+        encoded = _PyUnicode_FromASCII("-Infinity", 9);
     }
     else {
-        encoded = PyUnicode_FromStringAndSize("NaN", 3);
+        encoded = _PyUnicode_FromASCII("NaN", 3);
     }
     if (encoded == NULL) {
         return NULL;
@@ -1776,17 +1792,17 @@ encoder_encode_number(PyEncoderObject *s, PyObject *encoded)
 
     if (PyUnicode_CompareWithASCIIString(normalized, "nan") == 0)
     {
-        Py_SETREF(normalized, PyUnicode_FromStringAndSize("NaN", 3));
+        Py_SETREF(normalized, _PyUnicode_FromASCII("NaN", 3));
     }
     else if (PyUnicode_CompareWithASCIIString(normalized, "inf") == 0
              || PyUnicode_CompareWithASCIIString(normalized, "infinity") == 0)
     {
-        Py_SETREF(normalized, PyUnicode_FromStringAndSize("Infinity", 8));
+        Py_SETREF(normalized, _PyUnicode_FromASCII("Infinity", 8));
     }
     else if (PyUnicode_CompareWithASCIIString(normalized, "-inf") == 0
              || PyUnicode_CompareWithASCIIString(normalized, "-infinity") == 0)
     {
-        Py_SETREF(normalized, PyUnicode_FromStringAndSize("-Infinity", 9));
+        Py_SETREF(normalized, _PyUnicode_FromASCII("-Infinity", 9));
     }
     else {
         Py_DECREF(normalized);
