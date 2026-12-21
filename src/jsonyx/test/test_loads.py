@@ -42,7 +42,7 @@ def test_surrogate(json: ModuleType, s: str) -> None:
 def test_surrogate_not_allowed(json: ModuleType, s: str) -> None:
     """Test surrogate when not allowed."""
     b: bytes = f'"{s}"'.encode(errors="surrogatepass")
-    with pytest.raises(json.TruncatedSyntaxError):
+    with pytest.raises(UnicodeDecodeError):
         json.loads(b)
 
 

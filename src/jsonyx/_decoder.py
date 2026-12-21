@@ -1,9 +1,7 @@
 """JSON decoder."""
 from __future__ import annotations
 
-__all__: list[str] = [
-    "Decoder", "JSONSyntaxError", "TruncatedSyntaxError", "detect_encoding",
-]
+__all__: list[str] = ["Decoder", "JSONSyntaxError", "detect_encoding"]
 
 import re
 import sys
@@ -121,10 +119,8 @@ def _unescape_unicode(filename: str, s: str, end: int) -> int:
     raise _errmsg(msg, filename, s, end, -4)
 
 
-class TruncatedSyntaxError(SyntaxError):
-    """Syntax error truncated to fit within the terminal width.
-
-    .. versionadded:: 2.0
+class JSONSyntaxError(SyntaxError):
+    """JSON (query) syntax error truncated to fit within the terminal width.
 
     :param msg: an error message
     :param filename: the path to the file
@@ -133,13 +129,17 @@ class TruncatedSyntaxError(SyntaxError):
     :param end: the end position or negative offset
 
     Example:
-        >>> import jsonyx as json
-        >>> raise json.TruncatedSyntaxError("msg", "<string>", "c" * 998, 0, 998)
+        >>> import json, jsonyx
+        >>> try:
+        ...     json.loads("[,]")
+        ... except json.JSONDecodeError as exc:
+        ...     raise jsonyx.JSONSyntaxError(exc.msg, "<string>", exc.doc, exc.pos) from None
+        ...
         Traceback (most recent call last):
-          File "<string>", line 1, column 1-999
-            ccccccccccccccccccccccccccccccccccc...cccccccccccccccccccccccccccccccccc
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-        jsonyx.TruncatedSyntaxError: msg
+          File "<string>", line 1, column 2
+            [,]
+             ^
+        jsonyx.JSONSyntaxError: Expecting value
 
     .. tip:: Set the :envvar:`!COLUMNS` environment variable to override the
         width.
@@ -151,7 +151,7 @@ class TruncatedSyntaxError(SyntaxError):
     def __init__(
         self, msg: str, filename: str, doc: str, start: int = 0, end: int = 0,
     ) -> None:
-        """Create a new truncated syntax error."""
+        """Create a new JSON syntax error."""
         lineno: int = (
             doc.count("\n", 0, start)
             + doc.count("\r", 0, start)
@@ -211,39 +211,6 @@ class TruncatedSyntaxError(SyntaxError):
         )
 
 
-TruncatedSyntaxError.__module__ = "jsonyx"
-
-
-class JSONSyntaxError(TruncatedSyntaxError):
-    """JSON (query) syntax error truncated to fit within the terminal width.
-
-    :param msg: an error message
-    :param filename: the path to the file
-    :param doc: a string
-    :param start: the start position
-    :param end: the end position or negative offset
-
-    Example:
-        >>> import json, jsonyx
-        >>> try:
-        ...     json.loads("[,]")
-        ... except json.JSONDecodeError as exc:
-        ...     raise jsonyx.JSONSyntaxError(exc.msg, "<string>", exc.doc, exc.pos) from None
-        ...
-        Traceback (most recent call last):
-          File "<string>", line 1, column 2
-            [,]
-             ^
-        jsonyx.JSONSyntaxError: Expecting value
-
-    .. tip:: Set the :envvar:`!COLUMNS` environment variable to override the
-        width.
-    .. seealso:: :func:`jsonyx.format_syntax_error` for formatting the
-        exception.
-
-    """
-
-
 JSONSyntaxError.__module__ = "jsonyx"
 _errmsg: type[JSONSyntaxError] = JSONSyntaxError
 
@@ -262,7 +229,6 @@ def detect_encoding(b: bytearray | bytes) -> str:
 
     .. note:: Supports only :python:`["utf-8", "utf-8-sig", "utf-16",
         "utf-16-be", "utf-16-le", "utf-32", "utf-32-be", "utf-32-le"]`.
-    .. seealso:: :ref:`better_decoding_error`
 
     """
     # JSON must start with ASCII character (not NULL)
@@ -688,9 +654,10 @@ class Decoder:
         """Deserialize a JSON file to a Python object.
 
         :param filename: the path to the JSON file
+        :raises JSONSyntaxError: when failing to deserialize the file
         :raises OSError: if the file can't be opened
         :raises RecursionError: if the JSON file is too deeply nested
-        :raises TruncatedSyntaxError: when failing to decode the file
+        :raises UnicodeDecodeError: when failing to decode the file
         :raises ValueError: if a number is too big
         :return: a Python object
 
@@ -723,8 +690,9 @@ class Decoder:
 
         :param fp: an open JSON file
         :param root: the path to the archive containing this JSON file
+        :raises JSONSyntaxError: when failing to deserialize the file
         :raises RecursionError: if the JSON file is too deeply nested
-        :raises TruncatedSyntaxError: when failing to decode the file
+        :raises UnicodeDecodeError: when failing to decode the file
         :raises ValueError: if a number is too big
         :return: a Python object
 
@@ -746,9 +714,11 @@ class Decoder:
 
         """
         if name := getattr(fp, "name", None):
-            return self.loads(fp.read(), filename=Path(root) / name)
+            filename: str = Path(root) / name
+        else:
+            filename = "<string>"
 
-        return self.loads(fp.read())
+        return self.loads(fp.read(), filename=filename)
 
     def loads(
         self, s: bytearray | bytes | str, *, filename: _StrPath = "<string>",
@@ -757,8 +727,9 @@ class Decoder:
 
         :param s: a JSON string or bytes
         :param filename: the path to the JSON file
+        :raises JSONSyntaxError: when failing to deserialize the string
         :raises RecursionError: if the JSON string is too deeply nested
-        :raises TruncatedSyntaxError: when failing to decode the string
+        :raises UnicodeDecodeError: when failing to decode the string
         :raises ValueError: if a number is too big
         :return: a Python object
 
@@ -785,19 +756,7 @@ class Decoder:
             filename = realpath(filename)
 
         if not isinstance(s, str):
-            encoding = detect_encoding(s)
-            try:
-                s = s.decode(encoding, self._errors)  # type: ignore
-            except UnicodeDecodeError as exc:
-                msg: str = f"(unicode error) {exc}"
-                doc: str = exc.object.decode(encoding, "replace")
-                # pylint: disable-next=E1127
-                start: str = exc.object[:exc.start].decode(encoding, "replace")
-                # pylint: disable-next=E1127
-                end: str = exc.object[:exc.end].decode(encoding, "replace")
-                raise TruncatedSyntaxError(
-                    msg, filename, doc, len(start), len(end),
-                ) from None
+            s = s.decode(detect_encoding(s), self._errors)  # type: ignore
 
         return self._scanner(filename, s)  # type: ignore
 

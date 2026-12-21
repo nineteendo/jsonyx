@@ -10,7 +10,6 @@ from pathlib import Path
 from re import DOTALL, MULTILINE, VERBOSE, Match, Pattern, RegexFlag
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
-from jsonyx import TruncatedSyntaxError
 from jsonyx.allow import NOTHING
 
 if TYPE_CHECKING:
@@ -458,7 +457,7 @@ class Encoder:
         :raises OSError: if the file can't be opened
         :raises RecursionError: if the object is too deeply nested
         :raises TypeError: for unserializable values
-        :raises TruncatedSyntaxError: when failing to encode the file
+        :raises UnicodeEncodeError: when failing to encode the file
         :raises ValueError: for invalid values
 
         Example:
@@ -494,7 +493,7 @@ class Encoder:
         :param stream: write the output incrementally
         :raises RecursionError: if the object is too deeply nested
         :raises TypeError: for unserializable values
-        :raises TruncatedSyntaxError: when failing to write to the file
+        :raises UnicodeEncodeError: when failing to write to the file
         :raises ValueError: for invalid values
 
         Example:
@@ -523,16 +522,10 @@ class Encoder:
         if fp is None:
             fp = sys.stdout  # Use sys.stdout to work with doctest
 
-        try:
-            if stream:
-                self._encoder(obj, fp.write)  # type: ignore
-            else:
-                fp.write(self._encoder(obj, None))  # type: ignore
-        except UnicodeEncodeError as exc:
-            msg: str = f"(unicode error) {exc}"
-            raise TruncatedSyntaxError(
-                msg, "<string>", exc.object, exc.start, exc.end,
-            ) from None
+        if stream:
+            self._encoder(obj, fp.write)  # type: ignore
+        else:
+            fp.write(self._encoder(obj, None))  # type: ignore
 
     def dumps(self, obj: object) -> str:
         r"""Serialize a Python object to a JSON string.

@@ -6,7 +6,6 @@ __all__: list[str] = [
     "Encoder",
     "JSONSyntaxError",
     "Manipulator",
-    "TruncatedSyntaxError",
     "allow",
     "apply_filter",
     "apply_patch",
@@ -22,14 +21,12 @@ __all__: list[str] = [
     "select_nodes",
     "write",
 ]
-__version__: str = "2.8.0"
+__version__: str = "2.9.0"
 
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
 from jsonyx import allow
-from jsonyx._decoder import (
-    Decoder, JSONSyntaxError, TruncatedSyntaxError, detect_encoding,
-)
+from jsonyx._decoder import Decoder, JSONSyntaxError, detect_encoding
 from jsonyx._differ import make_patch
 from jsonyx._encoder import Encoder
 from jsonyx._manipulator import Manipulator
@@ -65,7 +62,7 @@ if TYPE_CHECKING:
     _Hook = Callable[[Any], Any]
 
 
-def format_syntax_error(exc: TruncatedSyntaxError) -> list[str]:
+def format_syntax_error(exc: JSONSyntaxError) -> list[str]:
     """Format a truncated syntax error.
 
     :param exc: a truncated syntax error
@@ -130,9 +127,10 @@ def read(
     :param allow: the JSON deviations from :mod:`jsonyx.allow`
     :param cache_keys: re-use the keys of objects
     :param hooks: the :ref:`hooks <decoding_hooks>` used for transforming data
+    :raises JSONSyntaxError: when failing to deserialize the file
     :raises OSError: if the file can't be opened
     :raises RecursionError: if the JSON file is too deeply nested
-    :raises TruncatedSyntaxError: when failing to decode the file
+    :raises UnicodeDecodeError: when failing to decode the file
     :raises ValueError: if a number is too big
     :return: a Python object.
 
@@ -180,8 +178,9 @@ def load(
     :param cache_keys: re-use the keys of objects
     :param hooks: the :ref:`hooks <decoding_hooks>` used for transforming data
     :param root: the path to the archive containing this JSON file
+    :raises JSONSyntaxError: when failing to deserialize the file
     :raises RecursionError: if the JSON file is too deeply nested
-    :raises TruncatedSyntaxError: when failing to decode the file
+    :raises UnicodeDecodeError: when failing to decode the file
     :raises ValueError: if a number is too big
     :return: a Python object
 
@@ -233,8 +232,9 @@ def loads(
     :param cache_keys: re-use the keys of objects
     :param filename: the path to the JSON file
     :param hooks: the :ref:`hooks <decoding_hooks>` used for transforming data
+    :raises JSONSyntaxError: when failing to deserialize the file
     :raises RecursionError: if the JSON string is too deeply nested
-    :raises TruncatedSyntaxError: when failing to decode the string
+    :raises UnicodeDecodeError: when failing to decode the string
     :raises ValueError: if a number is too big
     :return: a Python object
 
@@ -337,7 +337,7 @@ def write(
     :raises OSError: if the file can't be opened
     :raises RecursionError: if the object is too deeply nested
     :raises TypeError: for unserializable values
-    :raises TruncatedSyntaxError: when failing to encode the file
+    :raises UnicodeEncodeError: when failing to encode the file
     :raises ValueError: for invalid values
 
     Example:
@@ -451,7 +451,7 @@ def dump(
     :param types: a dictionary of :ref:`additional types <additional_types>`
     :raises RecursionError: if the object is too deeply nested
     :raises TypeError: for unserializable values
-    :raises TruncatedSyntaxError: when failing to write to the file
+    :raises UnicodeEncodeError: when failing to write to the file
     :raises ValueError: for invalid values
 
     Example:

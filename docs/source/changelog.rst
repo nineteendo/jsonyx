@@ -13,6 +13,12 @@ Changelog
 jsonyx 2.x
 ----------
 
+jsonyx 2.9.0 (unreleased)
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Breaking Changes:
+    - Removed :exc:`!jsonyx.TruncatedSyntaxError`
+
 jsonyx 2.8.0 (Dec 14, 2026)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -228,7 +234,7 @@ New Features:
     - Added :func:`jsonyx.paste_values`
     - Added :func:`jsonyx.select_nodes`
     - Added :class:`jsonyx.Manipulator`
-    - Added :exc:`jsonyx.TruncatedSyntaxError`
+    - Added :exc:`!jsonyx.TruncatedSyntaxError`
     - Made :class:`tuple` serializable by default
 
 Breaking Changes:

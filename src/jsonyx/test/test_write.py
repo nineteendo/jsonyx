@@ -37,8 +37,7 @@ def test_surrogates(json: ModuleType, s: str) -> None:
 @pytest.mark.parametrize("s", ["\ud800", "\ud800$", "\udf48"])
 def test_surrogates_if_not_allowed(json: ModuleType, s: str) -> None:
     """Test surrogates."""
-    with TemporaryDirectory() as tmpdir, \
-            pytest.raises(json.TruncatedSyntaxError):
+    with TemporaryDirectory() as tmpdir, pytest.raises(UnicodeEncodeError):
         json.write(s, Path(tmpdir) / "file.json")
 
 
