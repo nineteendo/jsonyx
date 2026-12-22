@@ -175,6 +175,10 @@ def test_start_and_end_position(
         #            ^^^^                       ^^^^
         (13, "start-middle-end", 7, 11, 6, "...-middle...", 10),
         #            ^^^^                        ^^^^
+
+        # Truncate start, middle and end
+        (11, "start-middle-end", 7, 12, 5, "...m...e...", 9),
+        #           ^^^^^^                     ^^^^^
     ],
 )
 def test_err_context(
