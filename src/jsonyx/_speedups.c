@@ -154,14 +154,20 @@ scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
     Py_ssize_t comment_idx;
 
     idx = *idx_ptr;
-    while (idx < len) {
-        Py_UCS4 c = PyUnicode_READ(kind, str, idx);
-        comment_idx = idx;
-        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+    while (1) {
+        Py_UCS4 c;
+        while (1) {
+            if (idx == len) {
+                goto done;
+            }
+            c = PyUnicode_READ(kind, str, idx);
+            if (c != ' ' && c != '\t' && c != '\n' && c != '\r') {
+                break;
+            }
             idx++;
-            continue;
         }
-        else if (idx + 1 < len && c == '/' && PyUnicode_READ(kind, str, idx + 1) == '/') {
+        comment_idx = idx;
+        if (idx + 1 < len && c == '/' && PyUnicode_READ(kind, str, idx + 1) == '/') {
             idx += 2;
             while (idx < len && PyUnicode_READ(kind,str, idx) != '\n' && PyUnicode_READ(kind,str, idx) != '\r') {
                 idx++;
@@ -194,6 +200,7 @@ scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
             return -1;
         }
     }
+done:
     *idx_ptr = idx;
     return 0;
 }
