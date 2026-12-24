@@ -7,6 +7,7 @@ import json
 import sys
 from functools import partial
 from math import inf
+from statistics import geometric_mean
 from timeit import timeit
 from typing import TYPE_CHECKING, Any
 
@@ -265,6 +266,7 @@ _DECODE_FUNCS: dict[str, _Func] = {
 def _run_benchmark(
     cases: dict[str, _Factory], funcs: dict[str, _Func],
 ) -> None:
+    all_times: dict[str, dict[str, float]] = {}
     rows: list[list[str]] = []
     speedups: list[float] = []
     for case, make_obj in cases.items():
@@ -288,6 +290,12 @@ def _run_benchmark(
             except (ValueError, TypeError):
                 times[lib] = inf
 
+        all_times[case] = times
+
+    all_times["geometric mean"] = {lib: geometric_mean(
+        times[lib] for times in all_times.values() if inf not in times.values()
+    ) for lib in funcs}
+    for case, times in all_times.items():
         speedups.append(times["pyjsonyx"] / times["jsonyx"])
         del times["pyjsonyx"]
         fastest_time: float = min(times.values())
