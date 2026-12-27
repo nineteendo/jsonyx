@@ -522,10 +522,14 @@ class Encoder:
         if fp is None:
             fp = sys.stdout  # Use sys.stdout to work with doctest
 
+        if (write := fp.write) is None:  # type: ignore
+            msg: str = "fp.write is None"
+            raise TypeError(msg)
+
         if stream:
-            self._encoder(obj, fp.write)  # type: ignore
+            self._encoder(obj, write)
         else:
-            fp.write(self._encoder(obj, None))  # type: ignore
+            write(self._encoder(obj, None))
 
     def dumps(self, obj: object) -> str:
         r"""Serialize a Python object to a JSON string.
