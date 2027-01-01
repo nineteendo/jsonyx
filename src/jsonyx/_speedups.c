@@ -1664,6 +1664,8 @@ encoder_encode_float(PyEncoderObject *s, PyObject *obj)
     return encoded;
 }
 
+static const uint64_t ones = 0x0101010101010101ULL;
+
 #define ADD_MULTIPLE(a, n, b) do {                                                \
         if (SIZEOF_SIZE_T < 8 && b > (PY_SSIZE_T_MAX - a) / n) {                  \
             PyErr_SetString(PyExc_OverflowError, "string is too long to escape"); \
@@ -1677,7 +1679,7 @@ static PyObject *
 encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new ASCII-only escaped PyUnicode */
-    Py_ssize_t i;
+    Py_ssize_t i = 0;
     Py_ssize_t n2 = 0, n6 = 0, n12 = 0;
     Py_ssize_t input_chars;
     Py_ssize_t output_size;
@@ -1691,8 +1693,22 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
     input = PyUnicode_DATA(pystr);
     kind = PyUnicode_KIND(pystr);
 
+    /* 1-byte fast path: find the first block needing escaping. */
+    if (kind == PyUnicode_1BYTE_KIND) {
+        for (; i <= input_chars - 8; i += 8) {
+            uint64_t w;
+            memcpy(&w, (char*)input + i, 8);
+            if (((((w - 0x20 * ones)
+                   | ((w ^ '"' * ones) - ones)
+                   | ((w ^ '\\' * ones) - ones)) & ~w) | (w + ones) | w) & (0x80 * ones))
+            {
+                break;
+            }
+        }
+    }
+
     /* Compute the output size */
-    for (i = 0; i < input_chars; i++) {
+    for (; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         switch (c) {
         case '\\': case '"': case '\b': case '\f':
@@ -1773,7 +1789,7 @@ static PyObject *
 encoder_escape_string(PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new escaped PyUnicode */
-    Py_ssize_t i;
+    Py_ssize_t i = 0;
     Py_ssize_t n2 = 0, n6 = 0;
     Py_ssize_t input_chars;
     Py_ssize_t output_size;
@@ -1788,8 +1804,22 @@ encoder_escape_string(PyObject *pystr)
     input = PyUnicode_DATA(pystr);
     kind = PyUnicode_KIND(pystr);
 
+    /* 1-byte fast path: find the first block needing escaping. */
+    if (kind == PyUnicode_1BYTE_KIND) {
+        for (; i <= input_chars - 8; i += 8) {
+            uint64_t w;
+            memcpy(&w, (char*)input + i, 8);
+            if (((w - 0x20 * ones)
+                | ((w ^ '"' * ones) - ones)
+                | ((w ^ '\\' * ones) - ones)) & ~w & (0x80 * ones))
+            {
+                break;
+            }
+        }
+    }
+
     /* Compute the output size */
-    for (i = 0; i < input_chars; i++) {
+    for (; i < input_chars; i++) {
         Py_UCS4 c = PyUnicode_READ(kind, input, i);
         switch (c) {
         case '\\': case '"': case '\b': case '\f':
