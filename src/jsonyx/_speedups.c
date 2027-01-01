@@ -1682,7 +1682,7 @@ encoder_has_ascii_escape(const void *str, int kind, Py_ssize_t len, Py_ssize_t i
         return 1;
     }
     uint64_t w;
-    memcpy(&w, (const char *)str + idx, 8);
+    memcpy(&w, (char *)str + idx, 8);
     return (((((w - 0x20 * ones)
                | ((w ^ '"' * ones) - ones)
                | ((w ^ '\\' * ones) - ones)) & ~w) | (w + ones) | w) & (0x80 * ones)) != 0;
@@ -1707,7 +1707,7 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
     input_kind = PyUnicode_KIND(pystr);
 
     /* Compute the output size */
-    for (i = 0; i < input_len; i++) {
+    for (i = 0; i < input_len;) {
         /* 1-byte fast path: skip blocks not needing escaping. */
         if (!encoder_has_ascii_escape(input, input_kind, input_len, i)) {
             i += 8;
@@ -1747,7 +1747,7 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
     }
     output = PyUnicode_1BYTE_DATA(rval);
     j = 0;
-    for (i = 0; i < input_len; i++) {
+    for (i = 0; i < input_len;) {
         /* 1-byte fast path: copy blocks not needing escaping. */
         if (!encoder_has_ascii_escape(input, input_kind, input_len, i)) {
             memcpy((char *)output + j, (char *)input + i, 8);
@@ -1807,7 +1807,7 @@ encoder_has_escape(const void *str, int kind, Py_ssize_t len, Py_ssize_t idx)
         return 1;
     }
     uint64_t w;
-    memcpy(&w, (const char *)str + idx, 8);
+    memcpy(&w, (char *)str + idx, 8);
     return (((w - 0x20 * ones)
              | ((w ^ '"' * ones) - ones)
              | ((w ^ '\\' * ones) - ones)) & ~w & (0x80 * ones)) != 0;
@@ -1870,7 +1870,7 @@ encoder_escape_string(PyObject *pystr)
 
 #define ENCODE_OUTPUT do {                                               \
         j = 0;                                                           \
-        for (i = 0; i < input_len; i++) {                                \
+        for (i = 0; i < input_len;) {                                    \
             /* 1-byte fast path: copy blocks not needing escaping. */    \
             if (!encoder_has_escape(input, kind, input_len, i)) {        \
                 memcpy((char *)output + j, (char *)input + i, 8);        \
