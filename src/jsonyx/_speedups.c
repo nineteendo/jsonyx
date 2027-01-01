@@ -228,6 +228,8 @@ raise_errmsg(const char *msg, PyObject *filename, PyObject *pystr, Py_ssize_t st
     Py_DECREF(JSONSyntaxError);
 }
 
+static const uint64_t ones = 0x0101010101010101ULL;
+
 static PyObject *
 scanner_scan_string(PyScannerObject *s, PyObject *filename, PyObject *pystr, const void *str,
                     int kind, Py_ssize_t len, Py_ssize_t end, Py_ssize_t *next_end_ptr)
@@ -254,10 +256,24 @@ scanner_scan_string(PyScannerObject *s, PyObject *filename, PyObject *pystr, con
     while (1) {
         /* Find the end of the string or the next escape */
         Py_UCS4 c;
+        next = end;
+        /* 1-byte fast path: skip blocks not needing unescaping. */
+        if (kind == PyUnicode_1BYTE_KIND) {
+            for (; next <= len - 8; next += 8) {
+                uint64_t w;
+                memcpy(&w, (char *)str + next, 8);
+                if (((w - 0x20 * ones)
+                    | ((w ^ '"' * ones) - ones)
+                    | ((w ^ '\\' * ones) - ones)) & ~w & (0x80 * ones))
+                {
+                    break;
+                }
+            }
+        }
         {
             // Use tight scope variable to help register allocation.
             Py_UCS4 d = 0;
-            for (next = end; next < len; next++) {
+            for (; next < len; next++) {
                 d = PyUnicode_READ(kind, str, next);
                 if (d == '"' || d == '\\') {
                     break;
@@ -1663,8 +1679,6 @@ encoder_encode_float(PyEncoderObject *s, PyObject *obj)
     Py_SETREF(encoded, encoder_encode_number(s, encoded));
     return encoded;
 }
-
-static const uint64_t ones = 0x0101010101010101ULL;
 
 #define ADD_MULTIPLE(a, n, b) do {                                                \
         if (SIZEOF_SIZE_T < 8 && b > (PY_SSIZE_T_MAX - a) / n) {                  \

@@ -20,7 +20,7 @@ Improvements:
     - Sped up skipping whitespace during decoding
     - Sped up encoding a :class:`float` incrementally
     - Sped up encoding a :class:`int` incrementally on Python 3.15 and below
-    - Sped up encoding a UCS1 :class:`str` requiring few escapes
+    - Sped up encoding and decoding a UCS1 :class:`str` with few escapes
 
 Breaking Changes:
     - Removed :exc:`!jsonyx.TruncatedSyntaxError`
