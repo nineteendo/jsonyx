@@ -206,7 +206,7 @@ done:
 }
 
 static void
-raise_errmsg(const char *msg, PyObject *filename, PyObject *s, Py_ssize_t start, Py_ssize_t end)
+raise_errmsg(const char *msg, PyObject *filename, PyObject *pystr, Py_ssize_t start, Py_ssize_t end)
 {
     /* Use JSONSyntaxError exception to raise a nice looking SyntaxError subclass */
     PyObject *json = PyImport_ImportModule("jsonyx");
@@ -220,7 +220,7 @@ raise_errmsg(const char *msg, PyObject *filename, PyObject *s, Py_ssize_t start,
     }
 
     PyObject *exc;
-    exc = PyObject_CallFunction(JSONSyntaxError, "zOOnn", msg, filename, s, start, end);
+    exc = PyObject_CallFunction(JSONSyntaxError, "zOOnn", msg, filename, pystr, start, end);
     if (exc) {
         PyErr_SetObject(JSONSyntaxError, exc);
         Py_DECREF(exc);
@@ -1676,13 +1676,13 @@ static const uint64_t ones = 0x0101010101010101ULL;
     } while (0)
 
 static inline int
-encoder_has_ascii_escape(const void *input, int kind, Py_ssize_t n, Py_ssize_t i)
+encoder_has_ascii_escape(const void *str, int kind, Py_ssize_t len, Py_ssize_t idx)
 {
-    if (kind != PyUnicode_1BYTE_KIND || i > n - 8) {
+    if (kind != PyUnicode_1BYTE_KIND || idx > len - 8) {
         return 1;
     }
     uint64_t w;
-    memcpy(&w, (const char *)input + i, 8);
+    memcpy(&w, (const char *)str + idx, 8);
     return (((((w - 0x20 * ones)
                | ((w ^ '"' * ones) - ones)
                | ((w ^ '\\' * ones) - ones)) & ~w) | (w + ones) | w) & (0x80 * ones)) != 0;
@@ -1692,30 +1692,29 @@ static PyObject *
 encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new ASCII-only escaped PyUnicode */
-    Py_ssize_t i;
+    Py_ssize_t i, j;
     Py_ssize_t end;
     Py_ssize_t n2 = 0, n6 = 0, n12 = 0;
-    Py_ssize_t input_chars;
-    Py_ssize_t output_size;
-    Py_ssize_t chars;
+    Py_ssize_t input_len;
+    Py_ssize_t output_len;
     PyObject *rval;
     const void *input;
     Py_UCS1 *output;
-    int kind;
+    int input_kind;
 
-    input_chars = PyUnicode_GET_LENGTH(pystr);
+    input_len = PyUnicode_GET_LENGTH(pystr);
     input = PyUnicode_DATA(pystr);
-    kind = PyUnicode_KIND(pystr);
+    input_kind = PyUnicode_KIND(pystr);
 
     /* Compute the output size */
-    for (i = 0; i < input_chars; i++) {
+    for (i = 0; i < input_len; i++) {
         /* 1-byte fast path: skip blocks not needing escaping. */
-        if (!encoder_has_ascii_escape(input, kind, input_chars, i)) {
+        if (!encoder_has_ascii_escape(input, input_kind, input_len, i)) {
             i += 8;
             continue;
         }
-        for (end = Py_MIN(i + 8, input_chars); i < end; i++) {
-            Py_UCS4 c = PyUnicode_READ(kind, input, i);
+        for (end = Py_MIN(i + 8, input_len); i < end; i++) {
+            Py_UCS4 c = PyUnicode_READ(input_kind, input, i);
             switch (c) {
             case '\\': case '"': case '\b': case '\f':
             case '\n': case '\r': case '\t':
@@ -1734,49 +1733,49 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
         }
     }
 
-    output_size = input_chars;
-    ADD_MULTIPLE(output_size, 1, n2);
-    ADD_MULTIPLE(output_size, 5, n6);
-    ADD_MULTIPLE(output_size, 11, n12);
-    if (output_size == input_chars) {
+    output_len = input_len;
+    ADD_MULTIPLE(output_len, 1, n2);
+    ADD_MULTIPLE(output_len, 5, n6);
+    ADD_MULTIPLE(output_len, 11, n12);
+    if (output_len == input_len) {
         return Py_NewRef(pystr);
     }
 
-    rval = PyUnicode_New(output_size, 127);
+    rval = PyUnicode_New(output_len, 127);
     if (rval == NULL) {
         return NULL;
     }
     output = PyUnicode_1BYTE_DATA(rval);
-    chars = 0;
-    for (i = 0; i < input_chars; i++) {
+    j = 0;
+    for (i = 0; i < input_len; i++) {
         /* 1-byte fast path: copy blocks not needing escaping. */
-        if (!encoder_has_ascii_escape(input, kind, input_chars, i)) {
-            memcpy((char *)output + chars, (char *)input + i, 8);
-            chars += 8;
+        if (!encoder_has_ascii_escape(input, input_kind, input_len, i)) {
+            memcpy((char *)output + j, (char *)input + i, 8);
             i += 8;
+            j += 8;
             continue;
         }
-        for (end = Py_MIN(i + 8, input_chars); i < end; i++) {
-            Py_UCS4 c = PyUnicode_READ(kind, input, i);
+        for (end = Py_MIN(i + 8, input_len); i < end; i++) {
+            Py_UCS4 c = PyUnicode_READ(input_kind, input, i);
             switch (c) {
-            case '\\': output[chars++] = '\\'; output[chars++] = c; break;
-            case '"': output[chars++] = '\\'; output[chars++] = c; break;
-            case '\b': output[chars++] = '\\'; output[chars++] = 'b'; break;
-            case '\f': output[chars++] = '\\'; output[chars++] = 'f'; break;
-            case '\n': output[chars++] = '\\'; output[chars++] = 'n'; break;
-            case '\r': output[chars++] = '\\'; output[chars++] = 'r'; break;
-            case '\t': output[chars++] = '\\'; output[chars++] = 't'; break;
+            case '\\': output[j++] = '\\'; output[j++] = c; break;
+            case '"': output[j++] = '\\'; output[j++] = c; break;
+            case '\b': output[j++] = '\\'; output[j++] = 'b'; break;
+            case '\f': output[j++] = '\\'; output[j++] = 'f'; break;
+            case '\n': output[j++] = '\\'; output[j++] = 'n'; break;
+            case '\r': output[j++] = '\\'; output[j++] = 'r'; break;
+            case '\t': output[j++] = '\\'; output[j++] = 't'; break;
             default:
                 if (c <= 0x1f || c >= 0x7f) {
                     if (c >= 0x10000) {
                         /* UTF-16 surrogate pair */
                         Py_UCS4 v = Py_UNICODE_HIGH_SURROGATE(c);
-                        output[chars++] = '\\';
-                        output[chars++] = 'u';
-                        output[chars++] = Py_hexdigits[(v >> 12) & 0xf];
-                        output[chars++] = Py_hexdigits[(v >>  8) & 0xf];
-                        output[chars++] = Py_hexdigits[(v >>  4) & 0xf];
-                        output[chars++] = Py_hexdigits[(v      ) & 0xf];
+                        output[j++] = '\\';
+                        output[j++] = 'u';
+                        output[j++] = Py_hexdigits[(v >> 12) & 0xf];
+                        output[j++] = Py_hexdigits[(v >>  8) & 0xf];
+                        output[j++] = Py_hexdigits[(v >>  4) & 0xf];
+                        output[j++] = Py_hexdigits[(v      ) & 0xf];
                         c = Py_UNICODE_LOW_SURROGATE(c);
                     }
                     else if (0xd800 <= c && c <= 0xdfff && !s->allow_surrogates) {
@@ -1784,15 +1783,15 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
                         Py_DECREF(rval);
                         return NULL;
                     }
-                    output[chars++] = '\\';
-                    output[chars++] = 'u';
-                    output[chars++] = Py_hexdigits[(c >> 12) & 0xf];
-                    output[chars++] = Py_hexdigits[(c >>  8) & 0xf];
-                    output[chars++] = Py_hexdigits[(c >>  4) & 0xf];
-                    output[chars++] = Py_hexdigits[(c      ) & 0xf];
+                    output[j++] = '\\';
+                    output[j++] = 'u';
+                    output[j++] = Py_hexdigits[(c >> 12) & 0xf];
+                    output[j++] = Py_hexdigits[(c >>  8) & 0xf];
+                    output[j++] = Py_hexdigits[(c >>  4) & 0xf];
+                    output[j++] = Py_hexdigits[(c      ) & 0xf];
                 }
                 else {
-                    output[chars++] = c;
+                    output[j++] = c;
                 }
             }
         }
@@ -1802,13 +1801,13 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
 }
 
 static inline int
-encoder_has_escape(const void *input, int kind, Py_ssize_t n, Py_ssize_t i)
+encoder_has_escape(const void *str, int kind, Py_ssize_t len, Py_ssize_t idx)
 {
-    if (kind != PyUnicode_1BYTE_KIND || i > n - 8) {
+    if (kind != PyUnicode_1BYTE_KIND || idx > len - 8) {
         return 1;
     }
     uint64_t w;
-    memcpy(&w, (const char *)input + i, 8);
+    memcpy(&w, (const char *)str + idx, 8);
     return (((w - 0x20 * ones)
              | ((w ^ '"' * ones) - ones)
              | ((w ^ '\\' * ones) - ones)) & ~w & (0x80 * ones)) != 0;
@@ -1818,30 +1817,29 @@ static PyObject *
 encoder_escape_string(PyObject *pystr)
 {
     /* Take a PyUnicode pystr and return a new escaped PyUnicode */
-    Py_ssize_t i;
+    Py_ssize_t i, j;
     Py_ssize_t end;
     Py_ssize_t n2 = 0, n6 = 0;
-    Py_ssize_t input_chars;
-    Py_ssize_t output_size;
-    Py_ssize_t chars;
+    Py_ssize_t input_len;
+    Py_ssize_t output_len;
     PyObject *rval;
     const void *input;
     int kind;
     Py_UCS4 maxchar;
 
     maxchar = PyUnicode_MAX_CHAR_VALUE(pystr);
-    input_chars = PyUnicode_GET_LENGTH(pystr);
+    input_len = PyUnicode_GET_LENGTH(pystr);
     input = PyUnicode_DATA(pystr);
     kind = PyUnicode_KIND(pystr);
 
     /* Compute the output size */
-    for (i = 0; i < input_chars;) {
+    for (i = 0; i < input_len;) {
         /* 1-byte fast path: skip blocks not needing escaping. */
-        if (!encoder_has_escape(input, kind, input_chars, i)) {
+        if (!encoder_has_escape(input, kind, input_len, i)) {
             i += 8;
             continue;
         }
-        for (end = Py_MIN(i + 8, input_chars); i < end; i++) {
+        for (end = Py_MIN(i + 8, input_len); i < end; i++) {
             Py_UCS4 c = PyUnicode_READ(kind, input, i);
             switch (c) {
             case '\\': case '"': case '\b': case '\f':
@@ -1856,55 +1854,55 @@ encoder_escape_string(PyObject *pystr)
         }
     }
 
-    output_size = input_chars;
-    ADD_MULTIPLE(output_size, 1, n2);
-    ADD_MULTIPLE(output_size, 5, n6);
-    if (output_size == input_chars) {
+    output_len = input_len;
+    ADD_MULTIPLE(output_len, 1, n2);
+    ADD_MULTIPLE(output_len, 5, n6);
+    if (output_len == input_len) {
         return Py_NewRef(pystr);
     }
 
-    rval = PyUnicode_New(output_size, maxchar);
+    rval = PyUnicode_New(output_len, maxchar);
     if (rval == NULL) {
         return NULL;
     }
 
-    kind = PyUnicode_KIND(rval);
+    assert(PyUnicode_KIND(rval) == kind);
 
-#define ENCODE_OUTPUT do {                                                       \
-        chars = 0;                                                               \
-        for (i = 0; i < input_chars; i++) {                                      \
-            /* 1-byte fast path: copy blocks not needing escaping. */            \
-            if (!encoder_has_escape(input, kind, input_chars, i)) {              \
-                memcpy((char *)output + chars, (char *)input + i, 8);            \
-                chars += 8;                                                      \
-                i += 8;                                                          \
-                continue;                                                        \
-            }                                                                    \
-            for (end = Py_MIN(i + 8, input_chars); i < end; i++) {               \
-                Py_UCS4 c = PyUnicode_READ(kind, input, i);                      \
-                switch (c) {                                                     \
-                case '\\': output[chars++] = '\\'; output[chars++] = c; break;   \
-                case '"': output[chars++] = '\\'; output[chars++] = c; break;    \
-                case '\b': output[chars++] = '\\'; output[chars++] = 'b'; break; \
-                case '\f': output[chars++] = '\\'; output[chars++] = 'f'; break; \
-                case '\n': output[chars++] = '\\'; output[chars++] = 'n'; break; \
-                case '\r': output[chars++] = '\\'; output[chars++] = 'r'; break; \
-                case '\t': output[chars++] = '\\'; output[chars++] = 't'; break; \
-                default:                                                         \
-                    if (c <= 0x1f) {                                             \
-                        output[chars++] = '\\';                                  \
-                        output[chars++] = 'u';                                   \
-                        output[chars++] = '0';                                   \
-                        output[chars++] = '0';                                   \
-                        output[chars++] = Py_hexdigits[(c >> 4) & 0xf];          \
-                        output[chars++] = Py_hexdigits[(c     ) & 0xf];          \
-                    }                                                            \
-                    else {                                                       \
-                        output[chars++] = c;                                     \
-                    }                                                            \
-                }                                                                \
-            }                                                                    \
-        }                                                                        \
+#define ENCODE_OUTPUT do {                                               \
+        j = 0;                                                           \
+        for (i = 0; i < input_len; i++) {                                \
+            /* 1-byte fast path: copy blocks not needing escaping. */    \
+            if (!encoder_has_escape(input, kind, input_len, i)) {        \
+                memcpy((char *)output + j, (char *)input + i, 8);        \
+                i += 8;                                                  \
+                j += 8;                                                  \
+                continue;                                                \
+            }                                                            \
+            for (end = Py_MIN(i + 8, input_len); i < end; i++) {         \
+                Py_UCS4 c = PyUnicode_READ(kind, input, i);              \
+                switch (c) {                                             \
+                case '\\': output[j++] = '\\'; output[j++] = c; break;   \
+                case '"': output[j++] = '\\'; output[j++] = c; break;    \
+                case '\b': output[j++] = '\\'; output[j++] = 'b'; break; \
+                case '\f': output[j++] = '\\'; output[j++] = 'f'; break; \
+                case '\n': output[j++] = '\\'; output[j++] = 'n'; break; \
+                case '\r': output[j++] = '\\'; output[j++] = 'r'; break; \
+                case '\t': output[j++] = '\\'; output[j++] = 't'; break; \
+                default:                                                 \
+                    if (c <= 0x1f) {                                     \
+                        output[j++] = '\\';                              \
+                        output[j++] = 'u';                               \
+                        output[j++] = '0';                               \
+                        output[j++] = '0';                               \
+                        output[j++] = Py_hexdigits[(c >> 4) & 0xf];      \
+                        output[j++] = Py_hexdigits[(c     ) & 0xf];      \
+                    }                                                    \
+                    else {                                               \
+                        output[j++] = c;                                 \
+                    }                                                    \
+                }                                                        \
+            }                                                            \
+        }                                                                \
     } while (0)
 
     if (kind == PyUnicode_1BYTE_KIND) {
@@ -1927,7 +1925,7 @@ encoder_escape_string(PyObject *pystr)
 }
 
 static int
-encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *writefunc, PyObject *obj)
+encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *writefunc, PyObject *pystr)
 {
     /* Return the JSON representation of a string */
     PyObject *encoded;
@@ -1935,10 +1933,10 @@ encoder_write_string(PyEncoderObject *s, _PyUnicodeWriter *writer, PyObject *wri
         return -1;
     }
     if (!s->ensure_ascii) {
-        encoded = encoder_escape_string(obj);
+        encoded = encoder_escape_string(pystr);
     }
     else {
-        encoded = encoder_ascii_escape_string(s, obj);
+        encoded = encoder_ascii_escape_string(s, pystr);
     }
     if (encoded == NULL) {
         return -1;
