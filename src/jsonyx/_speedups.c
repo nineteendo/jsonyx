@@ -8,6 +8,20 @@
 #include <stdatomic.h>
 #include <stdbool.h> // bool
 
+#if defined(__SSE2__) || defined(_M_X64)
+#include <emmintrin.h>
+#define USE_SSE2
+#define STRIDE 16
+#elif defined(__aarch64__)
+#include <arm_neon.h>
+#define USE_NEON
+#define STRIDE 16
+#else
+static const uint64_t ones = 0x0101010101010101ULL;
+static const uint64_t high = 0x80 * ones;
+#define STRIDE 8
+#endif
+
 #if SIZEOF_VOID_P > 4
 #define Py_SEEN_FLAG (1 << 30)
 #else
@@ -146,9 +160,6 @@ encoder_encode_mapping(PyEncoderObject *s, PyObject *markers, _PyUnicodeWriter *
 static void
 raise_errmsg(const char *msg, PyObject *filename, PyObject *s, Py_ssize_t start, Py_ssize_t end);
 
-static const uint64_t ones = 0x0101010101010101ULL;
-static const uint64_t high = 0x80 * ones;
-
 static int
 scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
                       const void *str, int kind, Py_ssize_t len, Py_ssize_t *idx_ptr)
@@ -260,7 +271,26 @@ scanner_scan_string(PyScannerObject *s, PyObject *filename, PyObject *pystr, con
         next = end;
         /* 1-byte fast path: skip blocks not needing unescaping. */
         if (kind == PyUnicode_1BYTE_KIND) {
-            for (; next <= len - 8; next += 8) {
+            for (; next <= len - STRIDE; next += STRIDE) {
+#if defined(USE_SSE2)
+                __m128i w = _mm_loadu_si128((const __m128i *)((const char *)str + next));
+                __m128i m = _mm_or_si128(
+                    _mm_cmpeq_epi8(_mm_min_epu8(w, _mm_set1_epi8(0x1f)), w),
+                    _mm_or_si128(_mm_cmpeq_epi8(w, _mm_set1_epi8('"')),
+                                 _mm_cmpeq_epi8(w, _mm_set1_epi8('\\'))));
+                if (_mm_movemask_epi8(m)) {
+                    break;
+                }
+#elif defined(USE_NEON)
+                uint8x16_t w = vld1q_u8((const uint8_t *)str + next);
+                uint8x16_t m = vorrq_u8(
+                    vcltq_u8(w, vdupq_n_u8(0x20)),
+                    vorrq_u8(vceqq_u8(w, vdupq_n_u8('"')),
+                             vceqq_u8(w, vdupq_n_u8('\\'))));
+                if (vmaxvq_u8(m)) {
+                    break;
+                }
+#else
                 uint64_t w;
                 memcpy(&w, (char *)str + next, 8);
                 if (((w - 0x20 * ones)
@@ -269,6 +299,7 @@ scanner_scan_string(PyScannerObject *s, PyObject *filename, PyObject *pystr, con
                 {
                     break;
                 }
+#endif
             }
         }
         {
@@ -1693,14 +1724,34 @@ encoder_encode_float(PyEncoderObject *s, PyObject *obj)
 static inline int
 encoder_has_ascii_escape(const void *str, int kind, Py_ssize_t len, Py_ssize_t idx)
 {
-    if (kind != PyUnicode_1BYTE_KIND || idx > len - 8) {
+    if (kind != PyUnicode_1BYTE_KIND || idx > len - STRIDE) {
         return 1;
     }
+#if defined(USE_SSE2)
+    __m128i w = _mm_loadu_si128((const __m128i *)(str + idx));
+    __m128i m = _mm_or_si128(
+        _mm_or_si128(
+            _mm_cmplt_epi8(w, _mm_set1_epi8(0x20)),
+            _mm_cmpeq_epi8(w, _mm_set1_epi8(0x7f))),
+        _mm_or_si128(
+            _mm_cmpeq_epi8(w, _mm_set1_epi8('"')),
+            _mm_cmpeq_epi8(w, _mm_set1_epi8('\\'))));
+    return _mm_movemask_epi8(m) != 0;
+#elif defined(USE_NEON)
+    uint8x16_t w = vld1q_u8((const uint8_t *)str + idx);
+    uint8x16_t m = vorrq_u8(
+        vorrq_u8(vcltq_u8(w, vdupq_n_u8(0x20)),
+                 vcgeq_u8(w, vdupq_n_u8(0x7f))),
+        vorrq_u8(vceqq_u8(w, vdupq_n_u8('"')),
+                 vceqq_u8(w, vdupq_n_u8('\\'))));
+    return vmaxvq_u8(m) != 0;
+#else
     uint64_t w;
     memcpy(&w, (char *)str + idx, 8);
     return (((((w - 0x20 * ones)
                | ((w ^ '"' * ones) - ones)
                | ((w ^ '\\' * ones) - ones)) & ~w) | (w + ones) | w) & high) != 0;
+#endif
 }
 
 static PyObject *
@@ -1725,10 +1776,10 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
     for (i = 0; i < input_len;) {
         /* 1-byte fast path: skip blocks not needing escaping. */
         if (!encoder_has_ascii_escape(input, input_kind, input_len, i)) {
-            i += 8;
+            i += STRIDE;
             continue;
         }
-        for (end = Py_MIN(i + 8, input_len); i < end; i++) {
+        for (end = Py_MIN(i + STRIDE, input_len); i < end; i++) {
             Py_UCS4 c = PyUnicode_READ(input_kind, input, i);
             switch (c) {
             case '\\': case '"': case '\b': case '\f':
@@ -1765,12 +1816,12 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
     for (i = 0; i < input_len;) {
         /* 1-byte fast path: copy blocks not needing escaping. */
         if (!encoder_has_ascii_escape(input, input_kind, input_len, i)) {
-            memcpy((char *)output + j, (char *)input + i, 8);
-            i += 8;
-            j += 8;
+            memcpy((char *)output + j, (char *)input + i, STRIDE);
+            i += STRIDE;
+            j += STRIDE;
             continue;
         }
-        for (end = Py_MIN(i + 8, input_len); i < end; i++) {
+        for (end = Py_MIN(i + STRIDE, input_len); i < end; i++) {
             Py_UCS4 c = PyUnicode_READ(input_kind, input, i);
             switch (c) {
             case '\\': output[j++] = '\\'; output[j++] = c; break;
@@ -1818,14 +1869,31 @@ encoder_ascii_escape_string(PyEncoderObject *s, PyObject *pystr)
 static inline int
 encoder_has_escape(const void *str, int kind, Py_ssize_t len, Py_ssize_t idx)
 {
-    if (kind != PyUnicode_1BYTE_KIND || idx > len - 8) {
+    if (kind != PyUnicode_1BYTE_KIND || idx > len - STRIDE) {
         return 1;
     }
+#if defined(USE_SSE2)
+    __m128i w = _mm_loadu_si128((const __m128i *)(str + idx));
+    __m128i m = _mm_or_si128(
+        _mm_cmpeq_epi8(_mm_min_epu8(w, _mm_set1_epi8(0x1f)), w),
+        _mm_or_si128(
+            _mm_cmpeq_epi8(w, _mm_set1_epi8('"')),
+            _mm_cmpeq_epi8(w, _mm_set1_epi8('\\'))));
+    return _mm_movemask_epi8(m) != 0;
+#elif defined(USE_NEON)
+    uint8x16_t w = vld1q_u8((const uint8_t *)str + idx);
+    uint8x16_t m = vorrq_u8(
+        vcltq_u8(w, vdupq_n_u8(0x20)),
+        vorrq_u8(vceqq_u8(w, vdupq_n_u8('"')),
+                 vceqq_u8(w, vdupq_n_u8('\\'))));
+    return vmaxvq_u8(m) != 0;
+#else
     uint64_t w;
     memcpy(&w, (char *)str + idx, 8);
     return (((w - 0x20 * ones)
              | ((w ^ '"' * ones) - ones)
              | ((w ^ '\\' * ones) - ones)) & ~w & high) != 0;
+#endif
 }
 
 static PyObject *
@@ -1851,10 +1919,10 @@ encoder_escape_string(PyObject *pystr)
     for (i = 0; i < input_len;) {
         /* 1-byte fast path: skip blocks not needing escaping. */
         if (!encoder_has_escape(input, kind, input_len, i)) {
-            i += 8;
+            i += STRIDE;
             continue;
         }
-        for (end = Py_MIN(i + 8, input_len); i < end; i++) {
+        for (end = Py_MIN(i + STRIDE, input_len); i < end; i++) {
             Py_UCS4 c = PyUnicode_READ(kind, input, i);
             switch (c) {
             case '\\': case '"': case '\b': case '\f':
@@ -1888,12 +1956,12 @@ encoder_escape_string(PyObject *pystr)
         for (i = 0; i < input_len;) {                                    \
             /* 1-byte fast path: copy blocks not needing escaping. */    \
             if (!encoder_has_escape(input, kind, input_len, i)) {        \
-                memcpy((char *)output + j, (char *)input + i, 8);        \
-                i += 8;                                                  \
-                j += 8;                                                  \
+                memcpy((char *)output + j, (char *)input + i, STRIDE);   \
+                i += STRIDE;                                             \
+                j += STRIDE;                                             \
                 continue;                                                \
             }                                                            \
-            for (end = Py_MIN(i + 8, input_len); i < end; i++) {         \
+            for (end = Py_MIN(i + STRIDE, input_len); i < end; i++) {    \
                 Py_UCS4 c = PyUnicode_READ(kind, input, i);              \
                 switch (c) {                                             \
                 case '\\': output[j++] = '\\'; output[j++] = c; break;   \

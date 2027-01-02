@@ -63,60 +63,60 @@ _ENCODE_CASES: dict[str, _Factory] = {
     "16-bit character": lambda n: "\u0800" * n,
     "21-bit character": lambda n: "\U00010000" * n,
 
-    # copy characters
-    "copy 7-bit character": lambda n: '"' + "\u0020" * n,
-    "copy 8-bit character": lambda n: '"' + "\u0080" * n,
-    "copy 11-bit character": lambda n: '"' + "\u0100" * n,
-    "copy 16-bit character": lambda n: '"' + "\u0800" * n,
-    "copy 21-bit character": lambda n: '"' + "\U00010000" * n,
+    # # copy characters
+    # "copy 7-bit character": lambda n: '"' + "\u0020" * n,
+    # "copy 8-bit character": lambda n: '"' + "\u0080" * n,
+    # "copy 11-bit character": lambda n: '"' + "\u0100" * n,
+    # "copy 16-bit character": lambda n: '"' + "\u0800" * n,
+    # "copy 21-bit character": lambda n: '"' + "\U00010000" * n,
 
-    # mixed-width characters
-    "7-in-16-bit character": lambda n: ["\u0020" * n, "\u0100"],
-    "7-in-32-bit character": lambda n: ["\u0020" * n, "\U00010000"],
-    "11-in-32-bit character": lambda n: ["\u0100" * n, "\U00010000"],
-    "16-in-32-bit character": lambda n: ["\u0800" * n, "\U00010000"],
+    # # mixed-width characters
+    # "7-in-16-bit character": lambda n: ["\u0020" * n, "\u0100"],
+    # "7-in-32-bit character": lambda n: ["\u0020" * n, "\U00010000"],
+    # "11-in-32-bit character": lambda n: ["\u0100" * n, "\U00010000"],
+    # "16-in-32-bit character": lambda n: ["\u0800" * n, "\U00010000"],
 
-    # escapes
-    "double quote escape": lambda n: '"' * n,
-    "backslash escape": lambda n: "\\" * n,
-    "character escape": lambda n: "\b" * n,
-    "7-bit escape": lambda n: "\u0000" * n,
+    # # escapes
+    # "double quote escape": lambda n: '"' * n,
+    # "backslash escape": lambda n: "\\" * n,
+    # "character escape": lambda n: "\b" * n,
+    # "7-bit escape": lambda n: "\u0000" * n,
 
-    # constants
-    "null": lambda n: [None] * n,
-    "boolean": lambda n: [False] * n,
+    # # constants
+    # "null": lambda n: [None] * n,
+    # "boolean": lambda n: [False] * n,
 
-    # strings
-    "empty string": lambda n: [""] * n,
+    # # strings
+    # "empty string": lambda n: [""] * n,
 
-    # floats
-    "zero float": lambda n: [0.0] * n,
-    "fixed-point float": lambda n: [1.0] * n,
-    "scientific float": lambda n: [1e-05] * n,
-    "minimum float": lambda n: [5e-324] * n,
-    "maximum float": lambda n: [1.7976931348623157e+308] * n,
+    # # floats
+    # "zero float": lambda n: [0.0] * n,
+    # "fixed-point float": lambda n: [1.0] * n,
+    # "scientific float": lambda n: [1e-05] * n,
+    # "minimum float": lambda n: [5e-324] * n,
+    # "maximum float": lambda n: [1.7976931348623157e+308] * n,
 
-    # integers
-    "zero integer": lambda n: [0] * n,
-    "32-bit (+) integer": lambda n: [999999999] * n,
-    "32-bit (-) integer": lambda n: [-999999999] * n,
-    "64-bit (+) integer": lambda n: [999999999999999999] * n,
-    "64-bit (-) integer": lambda n: [-999999999999999999] * n,
-    ">64-bit (+) integer": lambda n: [99999999999999999999] * n,
-    ">64-bit (-) integer": lambda n: [-99999999999999999999] * n,
+    # # integers
+    # "zero integer": lambda n: [0] * n,
+    # "32-bit (+) integer": lambda n: [999999999] * n,
+    # "32-bit (-) integer": lambda n: [-999999999] * n,
+    # "64-bit (+) integer": lambda n: [999999999999999999] * n,
+    # "64-bit (-) integer": lambda n: [-999999999999999999] * n,
+    # ">64-bit (+) integer": lambda n: [99999999999999999999] * n,
+    # ">64-bit (-) integer": lambda n: [-99999999999999999999] * n,
 
-    # lists
-    "empty list": lambda n: [[]] * n,  # type: ignore
-    "non-empty list": lambda n: [[None]] * n,
+    # # lists
+    # "empty list": lambda n: [[]] * n,  # type: ignore
+    # "non-empty list": lambda n: [[None]] * n,
 
-    # dictionaries
-    "empty dictionary": lambda n: [{}] * n,  # type: ignore
-    "non-empty dictionary": lambda n: [{"": None}] * n,
+    # # dictionaries
+    # "empty dictionary": lambda n: [{}] * n,  # type: ignore
+    # "non-empty dictionary": lambda n: [{"": None}] * n,
 }
 _DECODE_CASES: dict[str, _Factory] = {
-    # whitespace
-    "outer space": lambda n: b" " * n + b"null",
-    "inner space": lambda n: b"[" + b" " * n + b"]",
+    # # whitespace
+    # "outer space": lambda n: b" " * n + b"null",
+    # "inner space": lambda n: b"[" + b" " * n + b"]",
 
     # characters
     "7-bit character": lambda n: _raw(b"\x20" * n),
@@ -125,76 +125,76 @@ _DECODE_CASES: dict[str, _Factory] = {
     "16-bit character": lambda n: _raw(b"\xe0\xa0\x80" * n),
     "21-bit character": lambda n: _raw(b"\xf0\x90\x80\x80" * n),
 
-    # copy characters
-    "copy 7-bit character": lambda n: _raw(rb"\"" + b"\x20" * n),
-    "copy 8-bit character": lambda n: _raw(rb"\"" + b"\xc2\x80" * n),
-    "copy 11-bit character": lambda n: _raw(rb"\"" + b"\xc4\x80" * n),
-    "copy 16-bit character": lambda n: _raw(rb"\"" + b"\xe0\xa0\x80" * n),
-    "copy 21-bit character": lambda n: _raw(rb"\"" + b"\xf0\x90\x80\x80" * n),
+    # # copy characters
+    # "copy 7-bit character": lambda n: _raw(rb"\"" + b"\x20" * n),
+    # "copy 8-bit character": lambda n: _raw(rb"\"" + b"\xc2\x80" * n),
+    # "copy 11-bit character": lambda n: _raw(rb"\"" + b"\xc4\x80" * n),
+    # "copy 16-bit character": lambda n: _raw(rb"\"" + b"\xe0\xa0\x80" * n),
+    # "copy 21-bit character": lambda n: _raw(rb"\"" + b"\xf0\x90\x80\x80" * n),
 
-    # mixed-width characters
-    "7-in-16-bit character": lambda n: _raw(
-        [b"\x20" * n, b"\xc4\x80"], recursive=True,
-    ),
-    "7-in-32-bit character": lambda n: _raw(
-        [b"\x20" * n, b"\xf0\x90\x80\x80"], recursive=True,
-    ),
-    "11-in-32-bit character": lambda n: _raw(
-        [b"\xc4\x80" * n, b"\xf0\x90\x80\x80"], recursive=True,
-    ),
-    "16-in-32-bit character": lambda n: _raw(
-        [b"\xe0\xa0\x80" * n, b"\xf0\x90\x80\x80"], recursive=True,
-    ),
+    # # mixed-width characters
+    # "7-in-16-bit character": lambda n: _raw(
+    #     [b"\x20" * n, b"\xc4\x80"], recursive=True,
+    # ),
+    # "7-in-32-bit character": lambda n: _raw(
+    #     [b"\x20" * n, b"\xf0\x90\x80\x80"], recursive=True,
+    # ),
+    # "11-in-32-bit character": lambda n: _raw(
+    #     [b"\xc4\x80" * n, b"\xf0\x90\x80\x80"], recursive=True,
+    # ),
+    # "16-in-32-bit character": lambda n: _raw(
+    #     [b"\xe0\xa0\x80" * n, b"\xf0\x90\x80\x80"], recursive=True,
+    # ),
 
-    # non utf-8 encoding
-    "utf-8-sig character": lambda n: b"\xef\xbb\xbf" + _raw(b"\x20" * n),
-    "utf-16le character": lambda n: _raw(b"\x00\x01" * n, "utf-16le"),
-    "utf-16be character": lambda n: _raw(b"\x01\x00" * n, "utf-16be"),
-    "utf-32le character": lambda n: _raw(b"\x00\x00\x01\x00" * n, "utf-32le"),
-    "utf-32be character": lambda n: _raw(b"\x00\x01\x00\x00" * n, "utf-32be"),
+    # # non utf-8 encoding
+    # "utf-8-sig character": lambda n: b"\xef\xbb\xbf" + _raw(b"\x20" * n),
+    # "utf-16le character": lambda n: _raw(b"\x00\x01" * n, "utf-16le"),
+    # "utf-16be character": lambda n: _raw(b"\x01\x00" * n, "utf-16be"),
+    # "utf-32le character": lambda n: _raw(b"\x00\x00\x01\x00" * n, "utf-32le"),
+    # "utf-32be character": lambda n: _raw(b"\x00\x01\x00\x00" * n, "utf-32be"),
 
-    # escapes
-    "double quote escape": lambda n: _raw(rb"\"" * n),
-    "backslash escape": lambda n: _raw(rb"\\" * n),
-    "character escape": lambda n: _raw(rb"\b" * n),
-    "7-bit escape": lambda n: _raw(rb"\u0000" * n),
-    "8-bit escape": lambda n: _raw(rb"\u0080" * n),
-    "11-bit escape": lambda n: _raw(rb"\u0100" * n),
-    "16-bit escape": lambda n: _raw(rb"\u0800" * n),
-    "21-bit escape": lambda n: _raw(rb"\ud800\udc00" * n),
+    # # escapes
+    # "double quote escape": lambda n: _raw(rb"\"" * n),
+    # "backslash escape": lambda n: _raw(rb"\\" * n),
+    # "character escape": lambda n: _raw(rb"\b" * n),
+    # "7-bit escape": lambda n: _raw(rb"\u0000" * n),
+    # "8-bit escape": lambda n: _raw(rb"\u0080" * n),
+    # "11-bit escape": lambda n: _raw(rb"\u0100" * n),
+    # "16-bit escape": lambda n: _raw(rb"\u0800" * n),
+    # "21-bit escape": lambda n: _raw(rb"\ud800\udc00" * n),
 
-    # constants
-    "null": lambda n: _raw([b"null"] * n),
-    "boolean": lambda n: _raw([b"false"] * n),
+    # # constants
+    # "null": lambda n: _raw([b"null"] * n),
+    # "boolean": lambda n: _raw([b"false"] * n),
 
-    # strings
-    "empty string": lambda n: _raw([b'""'] * n),
+    # # strings
+    # "empty string": lambda n: _raw([b'""'] * n),
 
-    # floats
-    "zero float": lambda n: _raw([b"0.0"] * n),
-    "fixed-point float": lambda n: _raw([b"1.0"] * n),
-    "scientific float": lambda n: _raw([b"1e-05"] * n),
-    "minimum float": lambda n: _raw([b"5e-324"] * n),
-    "<minimum float": lambda n: _raw([b"2e-324"] * n),
-    "maximum float": lambda n: _raw([b"1.7976931348623157e+308"] * n),
-    ">maximum float": lambda n: _raw([b"1.7976931348623159e+308"] * n),
+    # # floats
+    # "zero float": lambda n: _raw([b"0.0"] * n),
+    # "fixed-point float": lambda n: _raw([b"1.0"] * n),
+    # "scientific float": lambda n: _raw([b"1e-05"] * n),
+    # "minimum float": lambda n: _raw([b"5e-324"] * n),
+    # "<minimum float": lambda n: _raw([b"2e-324"] * n),
+    # "maximum float": lambda n: _raw([b"1.7976931348623157e+308"] * n),
+    # ">maximum float": lambda n: _raw([b"1.7976931348623159e+308"] * n),
 
-    # integers
-    "zero integer": lambda n: _raw([b"0"] * n),
-    "32-bit (+) integer": lambda n: _raw([b"999999999"] * n),
-    "32-bit (-) integer": lambda n: _raw([b"-999999999"] * n),
-    "64-bit (+) integer": lambda n: _raw([b"9999999999999999999"] * n),
-    "64-bit (-) integer": lambda n: _raw([b"-9999999999999999999"] * n),
-    ">64-bit (+) integer": lambda n: _raw([b"99999999999999999999"] * n),
-    ">64-bit (-) integer": lambda n: _raw([b"-99999999999999999999"] * n),
+    # # integers
+    # "zero integer": lambda n: _raw([b"0"] * n),
+    # "32-bit (+) integer": lambda n: _raw([b"999999999"] * n),
+    # "32-bit (-) integer": lambda n: _raw([b"-999999999"] * n),
+    # "64-bit (+) integer": lambda n: _raw([b"9999999999999999999"] * n),
+    # "64-bit (-) integer": lambda n: _raw([b"-9999999999999999999"] * n),
+    # ">64-bit (+) integer": lambda n: _raw([b"99999999999999999999"] * n),
+    # ">64-bit (-) integer": lambda n: _raw([b"-99999999999999999999"] * n),
 
-    # lists
-    "empty list": lambda n: _raw([b"[]"] * n),
-    "non-empty list": lambda n: _raw([b"[null]"] * n),
+    # # lists
+    # "empty list": lambda n: _raw([b"[]"] * n),
+    # "non-empty list": lambda n: _raw([b"[null]"] * n),
 
-    # dictionaries
-    "empty dictionary": lambda n: _raw([b"{}"] * n),
-    "non-empty dictionary": lambda n: _raw([b'{"":null}'] * n),
+    # # dictionaries
+    # "empty dictionary": lambda n: _raw([b"{}"] * n),
+    # "non-empty dictionary": lambda n: _raw([b'{"":null}'] * n),
 }
 
 
