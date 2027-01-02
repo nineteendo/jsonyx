@@ -148,6 +148,7 @@ raise_errmsg(const char *msg, PyObject *filename, PyObject *s, Py_ssize_t start,
 
 static const uint64_t ones = 0x0101010101010101ULL;
 static const uint64_t low = 0x7f * ones;
+static const uint64_t high = 0x80 * ones;
 
 static int
 scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
@@ -166,7 +167,7 @@ scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
                 if (((((w ^ ' ' * ones) + low)
                       & ((w ^ '\n' * ones) + low)
                       & ((w ^ '\t' * ones) + low)
-                      & ((w ^ '\r' * ones) + low)) | w) & (0x80 * ones))
+                      & ((w ^ '\r' * ones) + low)) | w) & high)
                 {
                     break;
                 }
@@ -279,7 +280,7 @@ scanner_scan_string(PyScannerObject *s, PyObject *filename, PyObject *pystr, con
                 memcpy(&w, (char *)str + next, 8);
                 if (((w - 0x20 * ones)
                     | ((w ^ '"' * ones) - ones)
-                    | ((w ^ '\\' * ones) - ones)) & ~w & (0x80 * ones))
+                    | ((w ^ '\\' * ones) - ones)) & ~w & high)
                 {
                     break;
                 }
@@ -1714,7 +1715,7 @@ encoder_has_ascii_escape(const void *str, int kind, Py_ssize_t len, Py_ssize_t i
     memcpy(&w, (char *)str + idx, 8);
     return (((((w - 0x20 * ones)
                | ((w ^ '"' * ones) - ones)
-               | ((w ^ '\\' * ones) - ones)) & ~w) | (w + ones) | w) & (0x80 * ones)) != 0;
+               | ((w ^ '\\' * ones) - ones)) & ~w) | (w + ones) | w) & high) != 0;
 }
 
 static PyObject *
@@ -1839,7 +1840,7 @@ encoder_has_escape(const void *str, int kind, Py_ssize_t len, Py_ssize_t idx)
     memcpy(&w, (char *)str + idx, 8);
     return (((w - 0x20 * ones)
              | ((w ^ '"' * ones) - ones)
-             | ((w ^ '\\' * ones) - ones)) & ~w & (0x80 * ones)) != 0;
+             | ((w ^ '\\' * ones) - ones)) & ~w & high) != 0;
 }
 
 static PyObject *
