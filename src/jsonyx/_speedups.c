@@ -146,6 +146,9 @@ encoder_encode_mapping(PyEncoderObject *s, PyObject *markers, _PyUnicodeWriter *
 static void
 raise_errmsg(const char *msg, PyObject *filename, PyObject *s, Py_ssize_t start, Py_ssize_t end);
 
+static const uint64_t ones = 0x0101010101010101ULL;
+static const uint64_t low = 0x7f * ones;
+
 static int
 scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
                       const void *str, int kind, Py_ssize_t len, Py_ssize_t *idx_ptr)
@@ -155,6 +158,20 @@ scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
 
     idx = *idx_ptr;
     while (1) {
+        /* 1-byte fast path: skip blocks of spaces. */
+        if (kind == PyUnicode_1BYTE_KIND) {
+            for (; idx <= len - 8; idx += 8) {
+                uint64_t w;
+                memcpy(&w, (char*)str + idx, 8);
+                if (((((w ^ ' ' * ones) + low)
+                      & ((w ^ '\n' * ones) + low)
+                      & ((w ^ '\t' * ones) + low)
+                      & ((w ^ '\r' * ones) + low)) | w) & (0x80 * ones))
+                {
+                    break;
+                }
+            }
+        }
         Py_UCS4 c;
         while (1) {
             if (idx == len) {
@@ -227,8 +244,6 @@ raise_errmsg(const char *msg, PyObject *filename, PyObject *pystr, Py_ssize_t st
     }
     Py_DECREF(JSONSyntaxError);
 }
-
-static const uint64_t ones = 0x0101010101010101ULL;
 
 static PyObject *
 scanner_scan_string(PyScannerObject *s, PyObject *filename, PyObject *pystr, const void *str,

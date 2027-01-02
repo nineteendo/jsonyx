@@ -17,7 +17,7 @@ jsonyx 2.9.0 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Improvements:
-    - Sped up skipping whitespace during decoding
+    - Sped up skipping whitespace in a UCS1 :class:`str` during decoding
     - Sped up encoding a :class:`float` incrementally
     - Sped up encoding a :class:`int` incrementally on Python 3.15 and below
     - Sped up encoding and decoding a UCS1 :class:`str` with few escapes
