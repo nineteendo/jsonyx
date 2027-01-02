@@ -900,8 +900,8 @@ scanner_scan_number(PyScannerObject *s, PyObject *filename, PyObject *pystr,
             if (PyUnicode_READ(kind, str, start) == '-') {
                 /* integer with at most 18 digits (excluding sign) fits in
                    long long (10 ** 18 - 1 < 2 ** 63 <= 10 ** 19 - 1) */
-                long long value = 0;
-                for (i = start + 1; i < idx; i++) {
+                long long value = -(long long)(PyUnicode_READ(kind, str, start + 1) - '0');
+                for (i = start + 2; i < idx; i++) {
                     value = value * 10 - (PyUnicode_READ(kind, str, i) - '0');
                 }
                 return PyLong_FromLongLong(value);
@@ -909,8 +909,8 @@ scanner_scan_number(PyScannerObject *s, PyObject *filename, PyObject *pystr,
             else {
                 /* integer with at most 19 digits fits in unsigned long
                    long (10 ** 19 - 1 < 2 ** 64 - 1 <= 10 ** 20 - 1) */
-                unsigned long long value = 0;
-                for (i = start; i < idx; i++) {
+                unsigned long long value = PyUnicode_READ(kind, str, start) - '0';
+                for (i = start + 1; i < idx; i++) {
                     value = value * 10 + (PyUnicode_READ(kind, str, i) - '0');
                 }
                 return PyLong_FromUnsignedLongLong(value);

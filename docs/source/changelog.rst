@@ -21,6 +21,7 @@ Improvements:
     - Sped up encoding a :class:`float` incrementally
     - Sped up encoding a :class:`int` incrementally on Python 3.15 and below
     - Sped up encoding and decoding a UCS1 :class:`str` with few escapes
+    - Sped up decoding an :class:`int` with at most 19 digits
 
 Breaking Changes:
     - Removed :exc:`!jsonyx.TruncatedSyntaxError`
