@@ -159,15 +159,16 @@ scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
     idx = *idx_ptr;
     while (1) {
         Py_UCS4 c;
-        while (1) {
-            if (idx == len) {
-                goto done;
+        {
+            // Use tight scope variable to help register allocation.
+            Py_UCS4 d = 0;
+            for (; idx < len; idx++) {
+                d = PyUnicode_READ(kind, str, idx);
+                if (d != ' ' && d != '\t' && d != '\n' && d != '\r') {
+                    break;
+                }
             }
-            c = PyUnicode_READ(kind, str, idx);
-            if (c != ' ' && c != '\t' && c != '\n' && c != '\r') {
-                break;
-            }
-            idx++;
+            c = d;
         }
         comment_idx = idx;
         if (idx + 1 < len && c == '/' && PyUnicode_READ(kind, str, idx + 1) == '/') {
@@ -203,7 +204,6 @@ scanner_skip_comments(PyScannerObject *s, PyObject *filename, PyObject *pystr,
             return -1;
         }
     }
-done:
     *idx_ptr = idx;
     return 0;
 }
