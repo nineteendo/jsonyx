@@ -40,7 +40,7 @@ jobs:
         allow-prereleases: true
         cache: pip
     - name: Build package
-      run: pip install -v .
+      run: REQUIRE_SPEEDUPS=1 pip install .
     - name: Install test dependencies
       run: pip install -r .github/workflows/requirements.txt
     - name: Test with pytest

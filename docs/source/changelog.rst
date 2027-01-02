@@ -16,6 +16,9 @@ jsonyx 2.x
 jsonyx 2.9.0 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+New Features:
+    - Add :envvar:`!REQUIRE_SPEEDUPS` to make the C extension required.
+
 Improvements:
     - Sped up skipping whitespace during decoding
     - Sped up encoding a :class:`float` incrementally

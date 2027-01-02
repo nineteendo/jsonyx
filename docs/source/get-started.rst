@@ -69,6 +69,7 @@ Check if the correct version is installed
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. versionadded:: 2.0
+.. versionchanged:: 2.9 Added :envvar:`!REQUIRE_SPEEDUPS`.
 
 .. code-block:: console
 
@@ -80,6 +81,7 @@ Check if the correct version is installed
     and 81.15x for decoding, so make sure you have a
     `C compiler <https://wiki.python.org/moin/WindowsCompilers>`_ installed on
     Windows.
+.. tip:: Use :console:`REQUIRE_SPEEDUPS=1` to make the C extension required.
 
 Quick start
 -----------

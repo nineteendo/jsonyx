@@ -4,6 +4,7 @@ from __future__ import annotations
 __all__: list[str] = []
 
 import sys
+from os import environ
 from pathlib import Path
 
 # pylint: disable-next=E0401
@@ -32,7 +33,7 @@ if __name__ == "__main__":
             ["ffc.h", "zmij"],
             extra_compile_args=_EXTRA_COMPILE_ARGS,
             depends=["ffc.h/ffc.h", "zmij/zmij-c.h"],
-            optional=True,
+            optional=environ.get("REQUIRE_SPEEDUPS") != "1",
         )],
         classifiers=[
             "Development Status :: 5 - Production/Stable",

@@ -50,6 +50,9 @@ intersphinx_disabled_domains: list[str] = ["std"]
 nitpicky: bool = True
 nitpick_ignore: list[tuple[str, str]] = []
 rst_prolog: str = """
+.. role:: console(code)
+    :language: console
+
 .. role:: javascript(code)
     :language: javascript
 
